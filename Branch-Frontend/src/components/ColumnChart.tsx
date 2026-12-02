@@ -1,7 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
-import {
-    Box, Typography, useTheme
-} from "@mui/material";
+import { Box, Typography, useTheme } from "@mui/material";
 import * as am5 from "@amcharts/amcharts5";
 import * as am5xy from "@amcharts/amcharts5/xy";
 import am5themes_Animated from "@amcharts/amcharts5/themes/Animated";

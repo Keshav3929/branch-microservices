@@ -1,6 +1,6 @@
-import type { ReactNode, KeyboardEvent, ChangeEvent } from "react";
+import type { ReactNode, KeyboardEvent } from "react";
 import { Autocomplete as MuiAutocomplete, TextField as MuiTextField, Chip } from "@mui/material";
-import { useState, useEffect, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 
 export type AutoCompleteOption = { id: number | string; name: string } | string | number;
 export type AutoCompleteValue = AutoCompleteOption | AutoCompleteOption[] | null;
@@ -12,6 +12,8 @@ interface MultiSelectAutoCompleteProps {
     onChange: (value: AutoCompleteValue) => void;
     onFocus?: () => void;
     onBlur?: () => void;
+    onMouseEnter?: () => void;
+    onMouseLeave?: () => void;
     multiple?: boolean;
     freeSolo?: boolean;
     disableClearable?: boolean;
@@ -26,34 +28,30 @@ interface MultiSelectAutoCompleteProps {
     onInputChange?: (value: string) => void;
     onKeyDown?: (event: KeyboardEvent) => void;
     allOption?: string;
-    allOptionValues?: string[];            
+    allOptionValues?: string[];
 }
 
 export default function MultiSelectAutoComplete({
     label, options, value, onChange, multiple = false, freeSolo = false,
     disableClearable = false, disableSuggestions = false, error = false,
     helperText, fullWidth = true, size = "small", placeholder, endAdornment,
-    inputValue, onInputChange, onKeyDown, onFocus, onBlur,
+    inputValue, onInputChange, onKeyDown, onFocus, onBlur, onMouseEnter, onMouseLeave,
     allOption, allOptionValues
 }: MultiSelectAutoCompleteProps) {
-    const [internalValue, setInternalValue] = useState<AutoCompleteValue>(value);
+    const getOptionLabel = useCallback((option: AutoCompleteOption) =>
+        typeof option === "object" ? option.name : String(option),
+    []);
 
-    // Sync internal value with props
-    useEffect(() => {
-        setInternalValue(value);
-    }, [value]);
-
-    const getOptionLabel = (option: AutoCompleteOption) =>
-        typeof option === "object" ? option.name : String(option);
-
-    const isOptionEqualToValue = (option: AutoCompleteOption, val: AutoCompleteOption) =>
+    const isOptionEqualToValue = useCallback((option: AutoCompleteOption, val: AutoCompleteOption) =>
         typeof option === "object" && typeof val === "object"
             ? option.id === val.id
             : typeof option === "object" ? option.id === val
-                : typeof val === "object" ? option === val.id : option === val;
+                : typeof val === "object" ? option === val.id : option === val,
+    []);
 
-    const selectedValue = (item: AutoCompleteOption | null) =>
-        item == null ? null : options.find(option => isOptionEqualToValue(option, item)) ?? item;
+    const selectedValue = useCallback((item: AutoCompleteOption | null) =>
+        item == null ? null : options.find(option => isOptionEqualToValue(option, item)) ?? item,
+    [options, isOptionEqualToValue]);
 
     const normalizedValue = useMemo(() => {
         if (!multiple) {
@@ -62,7 +60,7 @@ export default function MultiSelectAutoComplete({
         return (Array.isArray(value) ? value : value == null ? [] : [value])
             .map(item => selectedValue(item as AutoCompleteOption))
             .filter((item): item is AutoCompleteOption => item !== null);
-    }, [value, multiple, options]);
+    }, [value, multiple, selectedValue]);
 
     const handleChange = (event: React.SyntheticEvent, newValue: AutoCompleteValue) => {
         if (!multiple || !allOption || !allOptionValues || allOptionValues.length === 0) {
@@ -112,7 +110,7 @@ export default function MultiSelectAutoComplete({
             }
         }
         return normalizedValue;
-    }, [normalizedValue, multiple, allOption, allOptionValues, showAllSelected]);
+    }, [normalizedValue, multiple, allOption, allOptionValues, showAllSelected, getOptionLabel]);
 
     return (
         <MuiAutocomplete
@@ -152,6 +150,8 @@ export default function MultiSelectAutoComplete({
                     onKeyDown={onKeyDown}
                     onFocus={onFocus}
                     onBlur={onBlur}
+                    onMouseEnter={onMouseEnter}
+                    onMouseLeave={onMouseLeave}
                     InputProps={{
                         ...params.InputProps,
                         ...(endAdornment ? {

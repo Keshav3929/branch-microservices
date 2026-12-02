@@ -1,33 +1,31 @@
-import { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isCancel } from "axios";
+import dayjs from "dayjs";
 import {
-    Alert, Box, CircularProgress, Typography, Stack,
-    ToggleButton, ToggleButtonGroup, Card, IconButton, Tooltip, Chip, Paper, Button, FormControl, InputLabel, Select, MenuItem
+    Alert, Box, CircularProgress, Typography, Stack, ToggleButton,
+    ToggleButtonGroup, Card, IconButton, Tooltip, Chip, Paper, Button,
+    FormControl, InputLabel, Select, MenuItem
 } from "@mui/material";
-import RefreshIcon from "@mui/icons-material/Refresh";
-import AssessmentIcon from "@mui/icons-material/Assessment";
-import FilterListIcon from "@mui/icons-material/FilterList";
-import FileDownloadIcon from "@mui/icons-material/FileDownload";
+import { Refresh as RefreshIcon, Assessment as AssessmentIcon, FilterList as FilterListIcon, FileDownload as FileDownloadIcon } from "@mui/icons-material";
+import type { MRT_PaginationState, MRT_SortingState } from "material-react-table";
 import BranchHeader from "../../components/Header";
 import ColumnChart from "../../components/ColumnChart";
 import PieChart from "../../components/PieChart";
 import GaugeChart from "../../components/GaugeChart";
 import DashboardChartCard from "../../components/DashboardChartCard";
 import DashboardStatTiles from "../../components/DashboardStatTiles";
-import DashboardFilterBar from "./dashboard-filter";
 import BranchDrilldownDialog from "../../components/BranchDrilldownDialog";
-import { getFilterChips, exportBranchExcel } from "../branchUtils";
-import { searchBranches, getAnalytics, getCreationTrends, getCounts } from "../branchApi";
-import type { BranchAnalytics, DropdownOptions, BranchSearchRequest, CreationTrendsResponse } from "../branchApi";
-import type { Branch } from "../../types/BranchSchema";
-import type { ChartEngine, TableBreakdownRow, DrilldownPayload } from "../../types/chartTypes";
-import type { BranchFilters, FilterChip } from "./branch-filter";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch } from "../../redux/store";
 import { fetchDropdownOptions, fetchUsers, selectFreshDropdownOptions, selectFreshUsers } from "../../redux/cacheSlice";
+import { getFilterChips, exportBranchExcel } from "../branchUtils";
+import { searchBranches, getAnalytics, getCreationTrends, getCounts } from "../branchApi";
+import type { BranchAnalytics, DropdownOptions, BranchSearchRequest, CreationTrendsResponse } from "../branchApi";
 import { formatDate } from "../filterUtils";
-import dayjs from "dayjs";
-import type { MRT_PaginationState, MRT_SortingState } from "material-react-table";
+import DashboardFilterBar from "./dashboard-filter";
+import type { BranchFilters, FilterChip } from "./branch-filter";
+import type { Branch } from "../../types/BranchSchema";
+import type { ChartEngine, TableBreakdownRow, DrilldownPayload } from "../../types/chartTypes";
 
 const defaultFilters = (): BranchFilters => {
     const now = dayjs();
@@ -281,6 +279,8 @@ export default function BranchDashboard() {
 
     // Fetch creation trends when level or appliedFilters change
     useEffect(() => {
+        // Skip during initial load; wait for analytics to finish so currentMonth stabilizes
+        if (!initialLoadComplete.current) return;
         // Abort previous trend request
         if (trendAbortRef.current) {
             trendAbortRef.current.abort();
@@ -562,9 +562,7 @@ export default function BranchDashboard() {
                                         <InputLabel sx={{ fontSize: "0.8rem" }}>Month</InputLabel>
                                         <Select value={weeklySelectedMonth || currentMonth} label="Month" sx={{ fontSize: "0.8rem" }} onChange={event => setWeeklySelectedMonth(event.target.value)} >
                                             {availableMonths.map(item => (
-                                                <MenuItem key={item} value={item} sx={{ fontSize: "0.8rem" }}>
-                                                    {dayjs(item).format("MMMM YYYY")}
-                                                </MenuItem>
+                                                <MenuItem key={item} value={item} sx={{ fontSize: "0.8rem" }}> {dayjs(item).format("MMMM YYYY")} </MenuItem>
                                             ))}
                                         </Select>
                                     </FormControl>

@@ -6,11 +6,10 @@ import {
     TableHead, TableRow, TablePagination, TableSortLabel, Dialog,
     DialogTitle, DialogContent, DialogActions, Button, Stack
 } from "@mui/material";
-import BarChartIcon from "@mui/icons-material/BarChart";
-import TableChartIcon from "@mui/icons-material/TableChart";
-import OpenInFullIcon from "@mui/icons-material/OpenInFull";
-import CloseFullscreenIcon from "@mui/icons-material/CloseFullscreen";
-import CloseIcon from "@mui/icons-material/Close";
+import {
+    BarChart as BarChartIcon, TableChart as TableChartIcon, OpenInFull as OpenInFullIcon,
+    CloseFullscreen as CloseFullscreenIcon, Close as CloseIcon
+} from "@mui/icons-material";
 import type { ChartDisplayMode, TableBreakdownRow } from "../types/chartTypes";
 
 export type ColumnSpec = {

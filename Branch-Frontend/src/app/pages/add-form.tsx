@@ -1,18 +1,14 @@
 import { Button, Box, Typography, Chip, Stack, IconButton, Tooltip, Divider } from "@mui/material";
-import BusinessIcon from "@mui/icons-material/Business";
-import ResetIcon from "@mui/icons-material/RestartAlt";
-import SaveIcon from "@mui/icons-material/Save";
-import AddIcon from "@mui/icons-material/Add";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import { Business as BusinessIcon, RestartAlt as ResetIcon, Save as SaveIcon, Add as AddIcon, DeleteOutline as DeleteOutlineIcon } from "@mui/icons-material";
 import * as yup from "yup";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import type { Resolver } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import Drawer from "../../components/Drawer";
+import BranchFormFields from "../../components/BranchForm";
 import { showSuccess, showError } from "../../components/SweetAlert";
 import branchSchema from "../branch-validation";
 import { saveBranches, parseApiError } from "../branchApi";
-import BranchFormFields from "../../components/BranchForm";
 import { initialForm, OptionsData, toPayload } from "../branchUtils";
 import type { Branch } from "../../types/BranchSchema";
 

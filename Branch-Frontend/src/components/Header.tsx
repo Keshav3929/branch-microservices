@@ -5,14 +5,12 @@ import {
     Divider, Dialog, DialogTitle, DialogContent, DialogActions, Stack,
     ListItemIcon, List, ListItemButton, ListItemText, Chip
 } from "@mui/material";
-import NotificationsNoneIcon from "@mui/icons-material/NotificationsNone";
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import LogoutIcon from "@mui/icons-material/Logout";
-import SwitchAccountIcon from "@mui/icons-material/SwitchAccount";
-import MenuIcon from "@mui/icons-material/Menu";
-import MenuOpenIcon from "@mui/icons-material/MenuOpen";
-import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
-import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
+import {
+    NotificationsNone as NotificationsNoneIcon, ArrowBack as ArrowBackIcon,
+    Logout as LogoutIcon, SwitchAccount as SwitchAccountIcon, Menu as MenuIcon,
+    MenuOpen as MenuOpenIcon, AdminPanelSettings as AdminPanelSettingsIcon,
+    PersonOutline as PersonOutlineIcon
+} from "@mui/icons-material";
 import {
     getNotifications, getUnreadCount,
     markNotificationSeen, markAllNotificationsSeen,

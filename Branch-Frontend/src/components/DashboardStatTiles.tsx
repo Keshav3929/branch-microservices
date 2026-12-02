@@ -1,8 +1,8 @@
 import { Box, Card, Typography, Stack, Tooltip } from "@mui/material";
-import StorageIcon from "@mui/icons-material/Storage";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import CancelIcon from "@mui/icons-material/Cancel";
-import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import {
+    Storage as StorageIcon, CheckCircle as CheckCircleIcon,
+    Cancel as CancelIcon, TrendingUp as TrendingUpIcon
+} from "@mui/icons-material";
 
 export type DashboardStatTilesProps = {
     total: number;

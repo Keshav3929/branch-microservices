@@ -2,41 +2,42 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode, Dispatch, SetStateAction } from "react";
 import dayjs from "dayjs";
 import {
-    Typography, Box, IconButton, Tooltip, Button,
-    Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle,
-    SpeedDial, SpeedDialAction, Paper, Chip, Stack, Card, Menu, MenuItem, Table, TableBody,
-    TableCell, TableContainer, TableHead, TableRow, Alert, Divider
+    Typography, Box, IconButton, Tooltip, Button, Dialog, DialogActions,
+    DialogContent, DialogContentText, DialogTitle, SpeedDial, SpeedDialAction,
+    Paper, Chip, Stack, Card, Menu, MenuItem, Table, TableBody, TableCell,
+    TableContainer, TableHead, TableRow, Alert, Divider
 } from "@mui/material";
-import { read, utils, writeFile, WorkBook } from "xlsx-js-style";
-import ListIcon from '@mui/icons-material/List';
-import UploadFileIcon from "@mui/icons-material/UploadFile";
-import DownloadIcon from "@mui/icons-material/Download";
-import AddIcon from "@mui/icons-material/Add";
-import CancelIcon from "@mui/icons-material/Cancel";
-import StorageIcon from "@mui/icons-material/Storage";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import EditIcon from "@mui/icons-material/Edit";
-import DeleteIcon from "@mui/icons-material/Delete";
-import VisibilityIcon from "@mui/icons-material/Visibility";
-import DomainIcon from "@mui/icons-material/Domain";
+import {
+    List as ListIcon, UploadFile as UploadFileIcon, Download as DownloadIcon,
+    Add as AddIcon, Cancel as CancelIcon, Storage as StorageIcon,
+    CheckCircle as CheckCircleIcon, Edit as EditIcon, Delete as DeleteIcon,
+    Visibility as VisibilityIcon, Domain as DomainIcon, Refresh as RefreshIcon
+} from "@mui/icons-material";
+import { read, utils, writeFile, type WorkBook } from "xlsx-js-style";
 import type { MRT_Row, MRT_ColumnDef, MRT_PaginationState, MRT_SortingState } from "material-react-table";
 import SearchForm from "./branch-filter";
 import type { BranchFilters, FilterChip } from "./branch-filter";
-import { DATE_FMT } from "../filterUtils";
 import BranchHistoryDialog from "./branch-history";
-import DataTable from "../../components/Table";
 import AddForm from "./add-form";
 import UpdateForm from "./update-form";
+import BranchHeader from "../../components/Header";
+import DataTable from "../../components/Table";
 import { showSuccess, showError } from "../../components/SweetAlert";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState, AppDispatch } from "../../redux/store";
 import { fetchBranches, setBranchLocally, removeBranchLocally } from "../../redux/branchSlice";
-import { deleteBranch, getSession, getCounts, saveBranches, validateExcelFile, getBranchTemplate, getErrorMessage, getUserName } from "../branchApi";
+import {
+    fetchDropdownOptions, fetchUsers, selectFreshDropdownOptions,
+    selectFreshUsers, invalidateAnalytics
+} from "../../redux/cacheSlice";
+import {
+    deleteBranch, getSession, getCounts, saveBranches, validateExcelFile,
+    getBranchTemplate, getErrorMessage, getUserName
+} from "../branchApi";
 import type { Counts, DropdownOptions } from "../branchApi";
-import { fetchDropdownOptions, fetchUsers, selectFreshDropdownOptions, selectFreshUsers, invalidateAnalytics } from "../../redux/cacheSlice";
+import { DATE_FMT } from "../filterUtils";
 import { parseIdList, viewCols, excelValue } from "../branchUtils";
 import type { Branch } from "../../types/BranchSchema";
-import BranchHeader from "../../components/Header";
 
 type Tile = "total" | "active" | "inactive";
 type Scope = "all" | "date";
@@ -186,7 +187,7 @@ export default function BranchManagement() {
                 countsAbortRef.current = null;
             }
         };
-    }, [scope, countDateFrom, countDateTo]);
+    }, [scope, countDateFrom, countDateTo, branchesVersion]);
 
     // afterChange — Refresh counts for the currently selected scope
     const afterChange = () => {
@@ -214,9 +215,9 @@ export default function BranchManagement() {
         const target = nextFilters ? { ...nextFilters } : { ...filters };
         const trimmedSearch = target.search?.trim() || "";
         const targetWithTrimmed = { ...target, search: trimmedSearch };
-
         if (same(targetWithTrimmed, applied) && modes[scope].datesApplied) return;
-        patchMode({ applied: { ...targetWithTrimmed }, datesApplied: true });
+        const datesChanged = targetWithTrimmed.createdDateFrom !== applied.createdDateFrom || targetWithTrimmed.createdDateTo !== applied.createdDateTo;
+        patchMode({ applied: { ...targetWithTrimmed }, datesApplied: datesChanged ? true : modes[scope].datesApplied });
         resetPage();
     };
     const handleResetFilters = () => {
@@ -224,13 +225,63 @@ export default function BranchManagement() {
         const a = { ...f };
         if (scope === "all") { a.createdDateFrom = ""; a.createdDateTo = ""; }
         const currentMode = modes[scope];
-        // Do nothing if filters are already at their default values
         if (same(currentMode.filters, f) && same(currentMode.applied, a) && currentMode.datesApplied === (scope === "date")) { return; }
         patchMode({ filters: f, applied: a, datesApplied: scope === "date" });
         setSearchResetKey(k => k + 1);
         resetPage();
     };
-    const switchScope = (next: Scope) => { if (next === scope) return; setScope(next); resetPage(); }; // NO counts call
+    const handleReload = () => {
+        const allDefaults = defaults();
+        const dateDefaults = defaults();
+        setModes({
+            all: { filters: allDefaults, applied: { ...allDefaults, createdDateFrom: "", createdDateTo: "" }, datesApplied: false },
+            date: { filters: dateDefaults, applied: dateDefaults, datesApplied: true }
+        });
+        setScope("all");
+        setPagination({ pageIndex: 0, pageSize: PAGE_SIZE });
+        setSorting([]);
+        setShowMoreFilters(false);
+        setAddOpen(false);
+        setEditBranch(null);
+        setViewBranch(null);
+        setDeleteId(null);
+        setDialOpen(false);
+        setExcelMenu(null);
+        setImportOpen(false);
+        setValidRows([]);
+        setInvalidRows([]);
+        setImportFileName("");
+        setSavingExcel(false);
+        setSelectedFiles([]);
+        setUploadConfirmOpen(false);
+        setGlobalCounts({ total: 0, active: 0, inactive: 0 });
+        setDateCounts({ total: 0, active: 0, inactive: 0 });
+        setSearchResetKey(k => k + 1);
+        setBranchesVersion(v => v + 1);
+        dispatch(invalidateAnalytics());
+    };
+    const handleClearSearch = () => {
+        if (scope === "all") {
+            handleResetFilters();
+        } else {
+            const target = { ...applied, search: "" };
+            if (same(target, applied)) return;
+            patchMode({ applied: target });
+            resetPage();
+        }
+    };
+    const switchScope = (next: Scope) => {
+        if (next === scope) return;
+        const targetDefaults = defaults();
+        const targetApplied = next === "all" ? { ...targetDefaults, createdDateFrom: "", createdDateTo: "" } : targetDefaults;
+        setModes(m => ({
+            ...m, [next]: { filters: targetDefaults, applied: targetApplied, datesApplied: next === "date" }
+        }));
+        setSearchResetKey(k => k + 1);
+        setScope(next);
+        resetPage();
+    };
+
     const pickStatus = (id: Tile) => {
         const status = id === "total" ? [] : [id === "active" ? "Active" : "Inactive"];
         patchMode({ filters: { ...filters, status }, ...(same(status, applied.status) ? {} : { applied: { ...applied, status } }) });
@@ -258,9 +309,7 @@ export default function BranchManagement() {
     };
     const removeChip = (chip: FilterChip) => {
         if (chip.key === "createdDateFrom" || chip.key === "createdDateTo") return;
-
-        const next: BranchFilters = { ...filters };
-
+        const next: BranchFilters = { ...applied };
         if (chip.key === "search") {
             next.search = "";
             setSearchResetKey(k => k + 1);
@@ -322,24 +371,17 @@ export default function BranchManagement() {
         await handleExcelUpload(excelFiles[0]);
     };
 
-
     const handleExcelUpload = async (file: File) => {
         if (!file.size) {
             await showError("Empty file", "Please select a non-empty Excel file.");
             return;
         }
-
         let workbook;
         let sheet;
-
         try {
             workbook = read(await file.arrayBuffer());
             sheet = workbook.Sheets[workbook.SheetNames[0]];
-
-            const rows: unknown[][] = sheet
-                ? utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: "", blankrows: false })
-                : [];
-
+            const rows: unknown[][] = sheet ? utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: "", blankrows: false }) : [];
             if (!rows.slice(2).some(row =>
                 row.some(cell => String(cell ?? "").trim() !== "")
             )) {
@@ -350,7 +392,6 @@ export default function BranchManagement() {
             await showError("Invalid Excel file", "Unable to read the Excel file. Please check its format.");
             return;
         }
-
         try {
             await validateExcelFile(file);
         } catch (err) {
@@ -359,9 +400,7 @@ export default function BranchManagement() {
         }
 
         const fields = getOptionFields(optionsData);
-
         let parsed: { data: ExcelRow; errors: string[] }[];
-
         try {
             parsed = utils.sheet_to_json<ExcelRow>(sheet, { range: 1, defval: "" })
                 .map(row => normalizeExcelRow(row, fields));
@@ -372,19 +411,12 @@ export default function BranchManagement() {
 
         try {
             const { data } = await saveBranches(parsed.map(p => p.data), true);
-
-            const serverErrors = new Map<number, string[]>(
-                (data.invalidRows as { row: number; errors: string[] }[])
-                    .map(r => [r.row, r.errors])
-            );
-
+            const serverErrors = new Map<number, string[]>((data.invalidRows as { row: number; errors: string[] }[]).map(r => [r.row, r.errors]));
             const items: ImportRow[] = parsed.map((p, i) => {
                 const localFields = new Set(p.errors.map(errorField));
-                const fromServer = (serverErrors.get(i + 3) ?? [])
-                    .filter(e => !localFields.has(errorField(e)));
+                const fromServer = (serverErrors.get(i + 3) ?? []).filter(e => !localFields.has(errorField(e)));
                 return { row: i + 3, data: p.data, errors: [...p.errors, ...fromServer] };
             });
-
             setImportFileName(file.name);
             setValidRows(items.filter(i => !i.errors.length));
             setInvalidRows(items.filter(i => i.errors.length));
@@ -503,9 +535,16 @@ export default function BranchManagement() {
                         <Typography variant="body2" sx={{ color: "text.secondary", fontWeight: 500 }}>Manage branches, monitor operations, and organizational hierarchy</Typography>
                     </Box>
                 </Stack>
+                <Stack direction="row" spacing={1.5} alignItems="center" useFlexGap flexWrap="wrap">
+                    <Tooltip title="Reload Branch Page">
+                        <IconButton size="small" onClick={handleReload} sx={{ border: "1px solid #cbd5e1", bgcolor: "#fff", "&:hover": { bgcolor: "#f1f5f9" } }}>
+                            <RefreshIcon sx={{ fontSize: 20, color: "#17324d" }} />
+                        </IconButton>
+                    </Tooltip>
+                </Stack>
             </Card>
             <div className="dashboard-top-grid">
-                <SearchForm key={searchResetKey} filters={filters} appliedFilters={applied} setFilters={setFilters} onApply={handleApplyFilters} onReset={handleResetFilters} showMoreFilters={showMoreFilters} setShowMoreFilters={setShowMoreFilters} optionsData={optionsData}
+                <SearchForm key={searchResetKey} filters={filters} appliedFilters={applied} setFilters={setFilters} onApply={handleApplyFilters} onReset={handleResetFilters} onClearSearch={handleClearSearch} showMoreFilters={showMoreFilters} setShowMoreFilters={setShowMoreFilters} optionsData={optionsData}
                     renderChips={chips => (
                         <Paper elevation={0} sx={{ mt: 2, p: 1.5, bgcolor: "#fff", border: "1px solid #e2e8f0", borderRadius: 2 }} >
                             <Stack direction="row" alignItems="center" spacing={2}>
@@ -557,16 +596,26 @@ export default function BranchManagement() {
             <input ref={excelInputRef} hidden multiple type="file" accept=".pdf,.docx,.xlsx" onChange={event => { void handleFileSelection(Array.from(event.target.files ?? [])); event.target.value = ""; }} />
             <SpeedDial ariaLabel="Branch actions" icon={<ListIcon />} open={dialOpen} onOpen={() => setDialOpen(true)} onClose={() => setDialOpen(false)} sx={{ position: "fixed", right: 30, bottom: 80, zIndex: 1200 }} >
                 {isAdmin && <SpeedDialAction icon={<AddIcon />} tooltipTitle="Add New Branch" slotProps={{ fab: { sx: { bgcolor: "#2529fc", color: "#fff", "&:hover": { bgcolor: "#3930b8" } } } }}
-                    onClick={() => {
+                    onClick={(e) => {
+                        e.currentTarget.blur();
                         setDialOpen(false);
                         // Dropdown options are now available from shared Redux cache
                         setAddOpen(true);
                     }} />}
                 <SpeedDialAction icon={<DownloadIcon />} tooltipTitle="Download Excel" slotProps={{ fab: { sx: { bgcolor: "#434e67", color: "#fff", "&:hover": { bgcolor: "#7f8cac" } } } }}
-                    onClick={e => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setDialOpen(false); setExcelMenu({ top: r.top, left: r.left }); }}
+                    onClick={(e) => {
+                        e.currentTarget.blur();
+                        const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                        setDialOpen(false);
+                        setExcelMenu({ top: r.top, left: r.left });
+                    }}
                 />
                 {isAdmin && <SpeedDialAction icon={<UploadFileIcon />} tooltipTitle="Upload Excel" slotProps={{ fab: { sx: { bgcolor: "#c107b2", color: "#fff", "&:hover": { bgcolor: "#983f91" } } } }}
-                    onClick={() => { setDialOpen(false); excelInputRef.current?.click(); }}
+                    onClick={(e) => {
+                        e.currentTarget.blur();
+                        setDialOpen(false);
+                        excelInputRef.current?.click();
+                    }}
                 />}
             </SpeedDial>
             <Menu open={!!excelMenu} onClose={() => setExcelMenu(null)} anchorReference="anchorPosition" anchorPosition={excelMenu ?? undefined}>

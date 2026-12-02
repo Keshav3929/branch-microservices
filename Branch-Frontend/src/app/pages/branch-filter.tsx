@@ -1,15 +1,13 @@
 import { useState } from "react";
 import { Box, Button, Paper, Card, CardContent, Typography, Stack, Tooltip, IconButton, Collapse } from "@mui/material";
-import SearchIcon from "@mui/icons-material/Search";
-import FilterListIcon from "@mui/icons-material/FilterList";
-import ResetIcon from "@mui/icons-material/RestartAlt";
-import TuneIcon from "@mui/icons-material/Tune";
+import { Search as SearchIcon, FilterList as FilterListIcon, RestartAlt as ResetIcon, Tune as TuneIcon, Close as ClearIcon } from "@mui/icons-material";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
-import { Dayjs } from "dayjs";
+import type { Dayjs } from "dayjs";
 import MultiSelectAutoComplete from "../../components/MultiSelectAutoComplete";
-import { today, parseDate, formatDate, pickerErrors, dateKeyDown, popperSx, DateKey, buildSelectOptions, stringKeys, toIds, optId } from "../filterUtils";
+import { today, parseDate, formatDate, pickerErrors, dateKeyDown, popperSx, buildSelectOptions, stringKeys, toIds, optId } from "../filterUtils";
+import type { DateKey } from "../filterUtils";
 import { getFilterChips } from "../branchUtils";
 
 export interface BranchFilters {
@@ -23,6 +21,7 @@ interface SearchFormProps {
     filters: BranchFilters; appliedFilters: BranchFilters;
     setFilters: React.Dispatch<React.SetStateAction<BranchFilters>>;
     onApply: (nextFilters?: BranchFilters) => void; onReset: () => void;
+    onClearSearch?: () => void;
     showMoreFilters: boolean; setShowMoreFilters: React.Dispatch<React.SetStateAction<boolean>>;
     optionsData: { organizations: Option[]; branchTypes: string[]; regions: Option[]; countries: Option[]; states: Option[]; cities: Option[]; contactPersons: Option[]; workingHours: Option[]; };
     renderChips?: (chips: FilterChip[]) => React.ReactNode; renderBelowFilters?: React.ReactNode;
@@ -30,12 +29,30 @@ interface SearchFormProps {
 
 const gridStyle = { display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))" }, gap: 2 };
 
-export default function SearchForm({ filters, appliedFilters, setFilters, onApply, onReset, showMoreFilters, setShowMoreFilters, optionsData, renderChips, renderBelowFilters
+export default function SearchForm({ filters, appliedFilters, setFilters, onApply, onReset, onClearSearch, showMoreFilters, setShowMoreFilters, optionsData, renderChips, renderBelowFilters
 }: SearchFormProps) {
     const [errors, setErrors] = useState<Record<DateKey, string>>({ createdDateFrom: "", createdDateTo: "" });
     const [draftSearch, setDraftSearch] = useState(filters.search);
+    const [showClear, setShowClear] = useState(false);
     const set = (patch: Partial<BranchFilters>) => setFilters(prev => ({ ...prev, ...patch }));
     const setError = (field: DateKey, msg: string) => setErrors(prev => ({ ...prev, [field]: msg }));
+    const handleClearSearch = () => {
+        // Always clear local draft state and parent draft filter first
+        setDraftSearch("");
+        set({ search: "" });
+
+        // If no search was ever applied, no need to trigger onClearSearch
+        if (!appliedFilters.search) {
+            return;
+        }
+        // Search was previously applied: use scope-aware handler if available
+        if (onClearSearch) {
+            onClearSearch();
+            return;
+        }
+        // Fallback for backward compatibility
+        onApply({ ...appliedFilters, search: "" });
+    };
     const fromDate = parseDate(filters.createdDateFrom);
     const toDate = parseDate(filters.createdDateTo);
     const dates: Record<DateKey, Dayjs | null> = { createdDateFrom: fromDate, createdDateTo: toDate };
@@ -109,12 +126,26 @@ export default function SearchForm({ filters, appliedFilters, setFilters, onAppl
                                     onInputChange={text => setDraftSearch(text)}
                                     freeSolo
                                     disableClearable
+                                    onMouseEnter={() => setShowClear(true)}
+                                    onMouseLeave={() => setShowClear(false)}
                                     endAdornment={
-                                        <Tooltip title="Search">
-                                            <IconButton size="small" onClick={onSearchSubmit}>
-                                                <SearchIcon sx={{ color: "#fff", bgcolor: "#0f172a", width: 32, height: 32, borderRadius: "50%", p: 0.75 }} />
-                                            </IconButton>
-                                        </Tooltip>
+                                        <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                                            <Tooltip title="Clear search">
+                                                <IconButton size="small" onClick={handleClearSearch}
+                                                    sx={{ color: "#64748b", "&:hover": { color: "#d32f2f", bgcolor: "rgba(211, 47, 47, 0.08)" },
+                                                        visibility: draftSearch && showClear ? "visible" : "hidden", opacity: draftSearch && showClear ? 1 : 0,
+                                                        pointerEvents: draftSearch && showClear ? "auto" : "none", transition: "opacity 0.15s, visibility 0.15s", minWidth: 32,
+                                                    }}
+                                                >
+                                                    <ClearIcon sx={{ fontSize: 20 }} />
+                                                </IconButton>
+                                            </Tooltip>
+                                            <Tooltip title="Search">
+                                                <IconButton size="small" onClick={onSearchSubmit}>
+                                                    <SearchIcon sx={{ color: "#fff", bgcolor: "#0f172a", width: 32, height: 32, borderRadius: "50%", p: 0.75 }} />
+                                                </IconButton>
+                                            </Tooltip>
+                                        </Box>
                                     }
                                     onChange={val => {
                                         const text = val == null ? "" : Array.isArray(val) ? "" : typeof val === "object" ? (val as { name?: string }).name ?? "" : String(val);
@@ -154,9 +185,8 @@ export default function SearchForm({ filters, appliedFilters, setFilters, onAppl
             </Paper>
 
             <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "minmax(0, 1.5fr) minmax(0, 1fr)" }, gap: 2, mt: 1, mb: 2 }}>
-                <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}
-                    justifyContent="center" alignItems={{ xs: "stretch", sm: "center" }}>
-                    <Button variant="contained" startIcon={<SearchIcon />} onClick={() => onApply({ ...filters, search: appliedFilters.search })} sx={{ bgcolor: "#17324d", "&:hover": { bgcolor: "#0f2032" } }}> Apply Filters </Button>
+                <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} justifyContent="center" alignItems={{ xs: "stretch", sm: "center" }}>
+                    <Button variant="contained" startIcon={<SearchIcon />} onClick={() => onApply({ ...filters, search: draftSearch.trim() })} sx={{ bgcolor: "#17324d", "&:hover": { bgcolor: "#0f2032" } }}> Apply Filters </Button>
                     <Button variant="contained" startIcon={<FilterListIcon />} onClick={() => setShowMoreFilters(prev => !prev)}> {showMoreFilters ? "Less Filters" : "More Filters"} </Button>
                     <Button variant="contained" color="warning" startIcon={<ResetIcon />} onClick={onReset}> Reset </Button>
                 </Stack>

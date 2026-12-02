@@ -1,7 +1,5 @@
 import { useState } from "react";
-import {
-    Box, Button, Paper, Typography, Stack, Collapse, Chip
-} from "@mui/material";
+import { Box, Button, Paper, Typography, Stack, Collapse, Chip } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import ResetIcon from "@mui/icons-material/RestartAlt";

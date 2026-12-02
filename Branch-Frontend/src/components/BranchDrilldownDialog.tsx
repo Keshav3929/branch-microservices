@@ -1,19 +1,19 @@
 import { useMemo, useState } from "react";
 import {
-    Dialog, DialogTitle, DialogContent, DialogActions,
-    Button, Box, Typography, Chip, Stack, IconButton
+    Dialog, DialogTitle, DialogContent, DialogActions, Button,
+    Box, Typography, Chip, Stack, IconButton
 } from "@mui/material";
-import CloseIcon from "@mui/icons-material/Close";
-import FileDownloadIcon from "@mui/icons-material/FileDownload";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import CancelIcon from "@mui/icons-material/Cancel";
+import {
+    Close as CloseIcon, FileDownload as FileDownloadIcon,
+    CheckCircle as CheckCircleIcon, Cancel as CancelIcon
+} from "@mui/icons-material";
 import type { MRT_ColumnDef, MRT_Row } from "material-react-table";
 import DataTable, { type ServerSideProps } from "./Table";
 import BranchHistoryDialog from "../app/pages/branch-history";
-import type { Branch } from "../types/BranchSchema";
-import type { DropdownOptions, UserOption } from "../app/branchApi";
 import { getUserName } from "../app/branchApi";
+import type { DropdownOptions, UserOption } from "../app/branchApi";
 import { exportBranchExcel } from "../app/branchUtils";
+import type { Branch } from "../types/BranchSchema";
 
 export type BranchDrilldownDialogProps = {
     open: boolean;

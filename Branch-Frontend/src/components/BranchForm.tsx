@@ -1,10 +1,9 @@
 import type { ChangeEvent, FocusEvent, ReactNode } from "react";
 import { Box, Card, CardContent, Paper, Stack, Typography } from "@mui/material";
-import BusinessIcon from "@mui/icons-material/Business";
-import LocationIcon from "@mui/icons-material/LocationOn";
-import ContactIcon from "@mui/icons-material/ContactPhone";
-import SettingsIcon from "@mui/icons-material/Settings";
-import AttachFileIcon from "@mui/icons-material/AttachFile";
+import {
+    Business as BusinessIcon, LocationOn as LocationIcon, ContactPhone as ContactIcon,
+    Settings as SettingsIcon, AttachFile as AttachFileIcon
+} from "@mui/icons-material";
 import TextField from "./TextField";
 import TextArea from "./TextArea";
 import Attachment from "./Attachment";
@@ -135,7 +134,7 @@ export default function BranchFormFields({ data, set, errOf, onBlur, optionsData
             )))}
             {card(5, "Documents & Remarks", "Optional supporting files and additional notes", <AttachFileIcon />, <>
                 <Box sx={{ width: "85%", mx: "auto" }}>
-                    <TextArea label="Remarks" name={`${prefix}remarks`} value={(d.remarks as string) || ""} onChange={e => set({ remarks: e.target.value })}/>
+                    <TextArea label="Remarks" name={`${prefix}remarks`} value={(d.remarks as string) || ""} onChange={e => set({ remarks: e.target.value })} />
                 </Box>
                 <Box sx={{ ...gridStyle, mt: 2 }}>
                     {ATTACHMENTS.map(a => (
