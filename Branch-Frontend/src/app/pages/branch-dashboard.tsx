@@ -279,8 +279,6 @@ export default function BranchDashboard() {
 
     // Fetch creation trends when level or appliedFilters change
     useEffect(() => {
-        // Skip during initial load; wait for analytics to finish so currentMonth stabilizes
-        if (!initialLoadComplete.current) return;
         // Abort previous trend request
         if (trendAbortRef.current) {
             trendAbortRef.current.abort();

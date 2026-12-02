@@ -524,7 +524,6 @@ export default function BranchManagement() {
     return (
         <div className="branch-content-wrap">
             <BranchHeader />
-            {/* Branch Master Header Card */}
             <Card elevation={0} sx={{ p: { xs: 2, sm: 2.5 }, mb: 2.5, borderRadius: 3, border: "1px solid #e2e8f0", background: "linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)", display: "flex", flexDirection: { xs: "column", md: "row" }, alignItems: { xs: "flex-start", md: "center" }, justifyContent: "space-between", gap: 2 }}>
                 <Stack direction="row" spacing={1.5} alignItems="center">
                     <Box sx={{ width: 44, height: 44, borderRadius: 2.5, bgcolor: "#17324d", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 12px rgba(23, 50, 77, 0.25)" }}>
@@ -562,8 +561,7 @@ export default function BranchManagement() {
                             <Stack direction="row" spacing={1} sx={{ mb: 1.5 }}>
                                 {([["all", "Since Beginning"], ["date", "By Chosen Date"]] as const).map(([id, label]) => (
                                     <Button key={id} variant={scope === id ? "contained" : "outlined"} size="small"
-                                        onClick={() => switchScope(id)}
-                                        sx={{ textTransform: "none", borderRadius: 2, px: 1.5, py: 0.4, fontSize: "0.76rem", fontWeight: 700, bgcolor: scope === id ? "#17324d" : "#fff", color: scope === id ? "#fff" : "#475569", borderColor: scope === id ? "#17324d" : "#cbd5e1", "&:hover": { bgcolor: scope === id ? "#0f2032" : "#f1f5f9", borderColor: scope === id ? "#0f2032" : "#94a3b8" } }}
+                                        onClick={() => switchScope(id)} sx={{ textTransform: "none", borderRadius: 2, px: 1.5, py: 0.4, fontSize: "0.76rem", fontWeight: 700, bgcolor: scope === id ? "#17324d" : "#fff", color: scope === id ? "#fff" : "#475569", borderColor: scope === id ? "#17324d" : "#cbd5e1", "&:hover": { bgcolor: scope === id ? "#0f2032" : "#f1f5f9", borderColor: scope === id ? "#0f2032" : "#94a3b8" } }}
                                     > {label}
                                     </Button>
                                 ))}
@@ -599,7 +597,6 @@ export default function BranchManagement() {
                     onClick={(e) => {
                         e.currentTarget.blur();
                         setDialOpen(false);
-                        // Dropdown options are now available from shared Redux cache
                         setAddOpen(true);
                     }} />}
                 <SpeedDialAction icon={<DownloadIcon />} tooltipTitle="Download Excel" slotProps={{ fab: { sx: { bgcolor: "#434e67", color: "#fff", "&:hover": { bgcolor: "#7f8cac" } } } }}
