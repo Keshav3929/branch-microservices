@@ -25,7 +25,6 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.cache.annotation.CacheEvict;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -42,6 +41,7 @@ public class BranchService {
     private final EmailNotificationService emailNotificationService;
     private final NotificationService notificationService;
     private final DropdownClient dropdownClient;
+    private final BranchAnalyticsRepository branchAnalyticsRepository;
 
     private Branch getBranch(Long id) {
         return branchRepository.findById(id).orElseThrow(() -> new BranchException(BranchException.Type.NOT_FOUND));
@@ -66,28 +66,30 @@ public class BranchService {
         return Map.of("total", total, "active", active, "inactive", total - active);
     }
 
+
     public CreationTrendsDto getCreationTrends(String granularity, BranchSearchRequestDto filters) {
         filters = filters == null ? new BranchSearchRequestDto() : filters;
-        LocalDate createdDateFrom = filters.getCreatedDateFrom();
-        LocalDate createdDateTo = filters.getCreatedDateTo();
-        if (createdDateFrom != null && createdDateTo != null && createdDateFrom.isAfter(createdDateTo)) {
+
+        var from = filters.getCreatedDateFrom();
+        var to = filters.getCreatedDateTo();
+
+        if (from != null && to != null && from.isAfter(to))
             throw new BranchException(BranchException.Type.INVALID_DATE_RANGE);
-        }
 
-        String normalizedGranularity = granularity == null
-                ? ""
-                : granularity.trim().toLowerCase(Locale.ROOT);
+        String normalized = granularity == null ? "" : granularity.trim().toLowerCase(Locale.ROOT);
+        String format = switch (normalized) {
+            case "daily" -> "%Y-%m-%d";
+            case "weekly" -> "%x-W%v";
+            case "monthly" -> "%Y-%m";
+            case "yearly" -> "%Y";
+            default -> throw new BranchException(BranchException.Type.INVALID_GRANULARITY);
+        };
+        var trends = branchAnalyticsRepository.findCreationTrendRows(filters, format)
+                .stream().map(r -> new CreationTrendsDto.TrendPoint(r.getPeriod(), r.getCount())).toList();
 
-        if (!List.of("daily", "weekly", "monthly", "yearly").contains(normalizedGranularity)) {
-            throw new BranchException(BranchException.Type.INVALID_GRANULARITY);
-        }
-
-        List<BranchAnalyticsRepository.CreationData> results = branchRepository.getCreationTrends(filters, normalizedGranularity);
-
-        List<CreationTrendsDto.TrendPoint> trends = results.stream()
-                .map(row -> new CreationTrendsDto.TrendPoint(row.date(), row.count())).toList();
-        return new CreationTrendsDto(normalizedGranularity, trends);
+        return new CreationTrendsDto(normalized, trends);
     }
+
 
     private void notifyChange(Branch saved, String operation) {
         BranchResponseDto details = toResponse(saved);
@@ -168,21 +170,22 @@ public class BranchService {
     }
 
     public BranchAnalyticsDto getAnalytics(BranchSearchRequestDto filters) {
-        var data = branchRepository.getAnalytics( filters == null ? new BranchSearchRequestDto() : filters );
+        filters = filters == null ? new BranchSearchRequestDto() : filters;
+        var counts = branchAnalyticsRepository.findCounts(filters);
         var locations = dropdownClient.getLocations();
-        var organizationsData = dropdownClient.getOrganizations();
+        var organizations = dropdownClient.getOrganizations();
         var regionNames = locations.regions().stream().collect(Collectors.toMap(DropdownOptionsDto.DropdownOptionDto::id, DropdownOptionsDto.DropdownOptionDto::name));
-        var organizationNames = organizationsData.organizations().stream().collect(Collectors.toMap(DropdownOptionsDto.DropdownOptionDto::id, DropdownOptionsDto.DropdownOptionDto::name));
-        var regions = data.regions().stream().map(row -> new BranchAnalyticsDto.RegionStats(
-                regionNames.getOrDefault(row.regionId(), "Unknown"),
-                row.active(), row.inactive())).toList();
-        var types = data.types().stream().map(row -> new BranchAnalyticsDto.TypeStats(
-                row.branchType(), row.count())).toList();
-        var organizationStats = data.organizations().stream().map(row -> new BranchAnalyticsDto.OrganizationStats(
-                organizationNames.getOrDefault(row.organizationId(), "Unknown"),
-                row.count())).toList();
-        var creationTrends = data.creationTrends().stream().map(row -> new BranchAnalyticsDto.CreationStats(
-                row.date(), row.count())).toList();
-        return new BranchAnalyticsDto(data.total(), data.active(), data.inactive(), regions, types, organizationStats, creationTrends);
+        var organizationNames = organizations.organizations().stream().collect(Collectors.toMap(DropdownOptionsDto.DropdownOptionDto::id, DropdownOptionsDto.DropdownOptionDto::name));
+        var regions = branchAnalyticsRepository.findRegionAnalytics(filters).stream()
+                .map(r -> new BranchAnalyticsDto.RegionStats(regionNames.getOrDefault(r.getRegionId(), "Unknown"), r.getActive(), r.getInactive())).toList();
+        var types = branchAnalyticsRepository.findTypeAnalytics(filters).stream()
+                .map(r -> new BranchAnalyticsDto.TypeStats(r.getBranchType(), r.getCount())).toList();
+        var orgStats = branchAnalyticsRepository.findOrganizationAnalytics(filters).stream()
+                .map(r -> new BranchAnalyticsDto.OrganizationStats(organizationNames.getOrDefault(r.getOrganizationId(), "Unknown"), r.getCount())).toList();
+        var trends = branchAnalyticsRepository.findCreationTrendRows(filters, "%Y-%m-%d").stream()
+                .map(r -> new BranchAnalyticsDto.CreationStats(r.getPeriod(), r.getCount())).toList();
+
+        return new BranchAnalyticsDto(counts.getTotal(), counts.getActive(), counts.getInactive(), regions, types, orgStats, trends);
     }
+
 }
