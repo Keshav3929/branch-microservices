@@ -1,9 +1,11 @@
 import { isAxiosError } from "axios";
 import { utils, writeFile, type WorkBook } from "xlsx-js-style";
 import type { BranchFilters, FilterChip } from "./pages/branch-filter";
-import type { DropdownOptions, UserOption } from "./branchApi";
+import type { DropdownOptions, DropdownOption, UserOption } from "./branchApi";
 import { getUserName } from "./branchApi";
 import type { Branch } from "../types/BranchSchema";
+
+export type { DropdownOption } from "./branchApi";
 
 export const NA = "N/A";
 
@@ -14,7 +16,6 @@ const toJsonList = (v: unknown) => { const list = parseIdList(v); return list.le
 
 export const splitCsv = (s: string | null | undefined): string[] => (s ? s.split(",").filter(Boolean) : []);
 export const joinCsv = (v: unknown) => (Array.isArray(v) ? v : v == null ? [] : [v]).map(String).join(",");
-export const orUndef = <T,>(a: T[]) => (a.length ? a : undefined);
 
 export const pickId = (v: unknown): number | null =>
     v && typeof v === "object" && !Array.isArray(v) && "id" in v ? Number(v.id) : null;
@@ -122,7 +123,16 @@ export const mandatoryHeaders = new Set([
     "Region", "Country", "State", "City", "Address Line 1", "Status"
 ]);
 
-export type OptionFields = Record<string, { id: number | string; name: string }[] | undefined>;
+export interface OptionFields {
+    organizationId: DropdownOption[];
+    regionId: DropdownOption[];
+    countryId: DropdownOption[];
+    stateId: DropdownOption[];
+    cityId: DropdownOption[];
+    contactPerson: DropdownOption[];
+    workingHoursId: DropdownOption[];
+    [key: string]: DropdownOption[] | undefined;
+}
 
 export const getOptionFields = (options: DropdownOptions): OptionFields => ({
     organizationId: options.organizations,

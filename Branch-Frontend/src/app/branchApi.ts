@@ -7,8 +7,8 @@ axios.defaults.paramsSerializer = { indexes: null };
 
 export interface BranchQuery { page?: number; size?: number; sort?: string }
 export interface BranchSearchRequest {
-    search?: string; branchType?: string[];
-    organizationId?: (string | number)[]; regionId?: (string | number)[]; countryId?: (string | number)[];
+    search?: string; branchType?: string[]; organizationId?: (string | number)[];
+    regionId?: (string | number)[]; countryId?: (string | number)[];
     status?: boolean; createdDateFrom?: string; createdDateTo?: string;
 }
 export interface DropdownOption { id: number; name: string }

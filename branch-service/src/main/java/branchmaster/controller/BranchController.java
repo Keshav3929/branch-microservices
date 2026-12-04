@@ -71,8 +71,7 @@ public class BranchController {
 
     @GetMapping("branch/creation-trends")
     public CreationTrendsDto getCreationTrends(
-            @RequestParam String granularity,
-            BranchSearchRequestDto filters) {
+            @RequestParam String granularity, BranchSearchRequestDto filters) {
         return branchService.getCreationTrends(granularity, filters);
     }
 

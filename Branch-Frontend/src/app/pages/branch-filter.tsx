@@ -6,7 +6,7 @@ import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import type { Dayjs } from "dayjs";
 import MultiSelectAutoComplete from "../../components/MultiSelectAutoComplete";
-import { today, parseDate, formatDate, pickerErrors, dateKeyDown, popperSx, buildSelectOptions, stringKeys, toIds, optId } from "../filterUtils";
+import { today, parseDate, formatDate, pickerErrors, dateKeyDown, popperSx, buildSelectOptions, stringKeys, toIds, optId, validateDateRange } from "../filterUtils";
 import type { DateKey } from "../filterUtils";
 import { getFilterChips } from "../branchUtils";
 
@@ -20,7 +20,8 @@ export interface FilterChip { key: keyof BranchFilters; value: string | number; 
 interface SearchFormProps {
     filters: BranchFilters; appliedFilters: BranchFilters;
     setFilters: React.Dispatch<React.SetStateAction<BranchFilters>>;
-    onApply: (nextFilters?: BranchFilters) => void; onReset: () => void;
+    onApply: (nextFilters?: BranchFilters) => void;
+    onReset: () => void;
     onClearSearch?: () => void;
     showMoreFilters: boolean; setShowMoreFilters: React.Dispatch<React.SetStateAction<boolean>>;
     optionsData: { organizations: Option[]; branchTypes: string[]; regions: Option[]; countries: Option[]; states: Option[]; cities: Option[]; contactPersons: Option[]; workingHours: Option[]; };
@@ -37,41 +38,26 @@ export default function SearchForm({ filters, appliedFilters, setFilters, onAppl
     const set = (patch: Partial<BranchFilters>) => setFilters(prev => ({ ...prev, ...patch }));
     const setError = (field: DateKey, msg: string) => setErrors(prev => ({ ...prev, [field]: msg }));
     const handleClearSearch = () => {
-        // Always clear local draft state and parent draft filter first
         setDraftSearch("");
         set({ search: "" });
-
-        // If no search was ever applied, no need to trigger onClearSearch
         if (!appliedFilters.search) {
             return;
         }
-        // Search was previously applied: use scope-aware handler if available
         if (onClearSearch) {
             onClearSearch();
             return;
         }
-        // Fallback for backward compatibility
         onApply({ ...appliedFilters, search: "" });
     };
     const fromDate = parseDate(filters.createdDateFrom);
     const toDate = parseDate(filters.createdDateTo);
     const dates: Record<DateKey, Dayjs | null> = { createdDateFrom: fromDate, createdDateTo: toDate };
-    // Single submit handler for Enter and Search icon
     const onSearchSubmit = () => {
         const trimmed = draftSearch.trim();
         if (!trimmed) return; // Empty/whitespace → no API call
         onApply({ ...filters, search: trimmed });
     };
-    const validateDate = (field: DateKey, date: Dayjs | null) => {
-        if (!date) return "";
-        if (!date.isValid()) return pickerErrors.invalidDate;
-        if (date.isAfter(today(), "day")) return pickerErrors.maxDate;
-        if (field === "createdDateFrom" && dates.createdDateTo && date.isAfter(dates.createdDateTo, "day"))
-            return "From date cannot be after To date";
-        if (field === "createdDateTo" && dates.createdDateFrom && date.isBefore(dates.createdDateFrom, "day"))
-            return pickerErrors.minDate;
-        return "";
-    };
+    const validateDate = (field: DateKey, date: Dayjs | null) => validateDateRange(field, date, dates);
     const updateDate = (field: DateKey, date: Dayjs | null) => {
         const error = validateDate(field, date);
         if (error) return setError(field, error);
@@ -97,7 +83,6 @@ export default function SearchForm({ filters, appliedFilters, setFilters, onAppl
             }}
         />
     );
-    // Use shared chip generation from branchUtils
     const chips = getFilterChips(filters, optionsData);
 
     return (

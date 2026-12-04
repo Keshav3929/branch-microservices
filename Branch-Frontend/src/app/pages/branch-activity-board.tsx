@@ -13,7 +13,7 @@ import {
     CheckCircle as CheckCircleIcon, Edit as EditIcon, Delete as DeleteIcon,
     Visibility as VisibilityIcon, Domain as DomainIcon, Refresh as RefreshIcon
 } from "@mui/icons-material";
-import { read, utils, writeFile, type WorkBook } from "xlsx-js-style";
+import { read, utils, writeFile } from "xlsx-js-style";
 import type { MRT_Row, MRT_ColumnDef, MRT_PaginationState, MRT_SortingState } from "material-react-table";
 import SearchForm from "./branch-filter";
 import type { BranchFilters, FilterChip } from "./branch-filter";
@@ -36,16 +36,15 @@ import {
 } from "../branchApi";
 import type { Counts, DropdownOptions } from "../branchApi";
 import { DATE_FMT } from "../filterUtils";
-import { parseIdList, viewCols, excelValue } from "../branchUtils";
+import { parseIdList, viewCols, excelValue, formatBranchWorkbook, downloadExcel, getOptionFields } from "../branchUtils";
 import type { Branch } from "../../types/BranchSchema";
+import type { OptionFields } from "../branchUtils";
 
 type Tile = "total" | "active" | "inactive";
 type Scope = "all" | "date";
 type ModeState = { filters: BranchFilters; applied: BranchFilters; datesApplied: boolean; };
 type ExcelRow = Record<string, unknown>;
 type ImportRow = { row: number; data: ExcelRow; errors: string[] };
-type OptionFields = Record<string, DropdownOptions["organizations"]>;
-
 const PAGE_SIZE = 10;
 const emptyOptions: DropdownOptions = { organizations: [], branchTypes: [], regions: [], countries: [], states: [], cities: [], contactPersons: [], workingHours: [] };
 const headProps = { sx: { backgroundColor: "#17324d", color: "#fff", textAlign: "center", "& .Mui-TableHeadCell-Content": { justifyContent: "center" }, "& .MuiTableSortLabel-root, & .MuiTableSortLabel-icon": { color: "#fff !important" } } };
@@ -60,10 +59,6 @@ const StatusPill = ({ active }: { active: boolean }) => (
 );
 const excelCols = viewCols.slice(0, -4);
 const normalizeHeader = (value: string) => value.replace(/\*/g, "").replace(/[^a-z0-9]/gi, "").toLowerCase();
-const getOptionFields = (options: DropdownOptions): OptionFields => ({
-    organizationId: options.organizations, regionId: options.regions, countryId: options.countries, stateId: options.states,
-    cityId: options.cities, contactPerson: options.contactPersons, workingHoursId: options.workingHours
-});
 const normalizeExcelRow = (row: ExcelRow, optionFields: OptionFields) => {
     const lookup = new Map(Object.entries(row).map(([k, v]) => [normalizeHeader(k), v]));
     const data: ExcelRow = {};
@@ -92,7 +87,6 @@ const normalizeExcelRow = (row: ExcelRow, optionFields: OptionFields) => {
 };
 const errorField = (error: string) => error.split(":")[0].trim();
 const errorFields = (item: ImportRow) => new Set(item.errors.map(errorField));
-const mandatoryHeaders = new Set(["Branch Code", "Branch Name", "Organization", "Branch Type", "Region", "Country", "State", "City", "Address Line 1", "Status"]);
 
 export default function BranchManagement() {
     const dispatch = useDispatch<AppDispatch>();
@@ -322,36 +316,6 @@ export default function BranchManagement() {
         handleApplyFilters(next);
     };
     // ----------------------- Excel upload and validation -----------------------
-    const formatBranchWorkbook = (workbook: WorkBook) => {
-        const sheet = workbook.Sheets[workbook.SheetNames[0]];
-        if (!sheet) throw new Error("Excel sheet not found");
-        const headers = utils.sheet_to_json<string[]>(sheet, { header: 1 })[1] ?? utils.sheet_to_json<string[]>(sheet, { header: 1 })[0];
-        if (!headers?.length) throw new Error("Template headers not found");
-        headers.forEach((header, i) => {
-            const mandatory = String(header).endsWith("*");
-            const labelAddress = utils.encode_cell({ r: 0, c: i });
-            const headerAddress = utils.encode_cell({ r: 1, c: i });
-            sheet[labelAddress] ??= { t: "s", v: mandatory ? "Mandatory" : "Optional" };
-            sheet[headerAddress] ??= { t: "s", v: String(header) };
-            sheet[labelAddress].v = mandatory ? "Mandatory" : "Optional";
-            sheet[labelAddress].s = { font: { bold: true, color: { rgb: mandatory ? "FFFF0000" : "FF008000" } }, alignment: { horizontal: "center" } };
-            sheet[headerAddress].s = { fill: { patternType: "solid", fgColor: { rgb: "FF0F172A" } }, font: { bold: true, color: { rgb: "FFFFFFFF" } }, alignment: { horizontal: "center", vertical: "center", wrapText: true } };
-            sheet["!cols"] ??= [];
-            sheet["!cols"][i] = { wch: 20 };
-        });
-        sheet["!ref"] = utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(1, utils.decode_range(sheet["!ref"] ?? "A1").e.r), c: headers.length - 1 } });
-        sheet["!rows"] = [{ hpt: 22 }, { hpt: 32 }];
-        sheet["!freeze"] = { xSplit: 0, ySplit: 2 };
-        return workbook;
-    };
-    const downloadExcel = (rows: Record<string, unknown>[], headers: string[], filename: string, sheetName: string) => {
-        const displayHeaders = headers.map(header => mandatoryHeaders.has(header) ? `${header}*` : header);
-        const workbook = utils.book_new();
-        const sheet = utils.aoa_to_sheet([displayHeaders.map(header => header.endsWith("*") ? "Mandatory" : "Optional"), displayHeaders, ...rows.map(row => displayHeaders.map(header => row[header.replace(/\*$/, "")] ?? row[header] ?? ""))]);
-        utils.book_append_sheet(workbook, sheet, sheetName);
-        formatBranchWorkbook(workbook);
-        writeFile(workbook, filename);
-    };
     const handleFileSelection = async (files: File[]) => {
         if (!files.length) return;
         const unsupported = files.find(file => !/\.(pdf|docx|xlsx)$/i.test(file.name));

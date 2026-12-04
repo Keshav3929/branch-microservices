@@ -34,55 +34,19 @@ export const popperSx = {
 
 export type DateKey = "createdDateFrom" | "createdDateTo";
 
-export const createDatePicker = (
+export const validateDateRange = (
     field: DateKey,
-    label: string,
-    dates: Record<DateKey, Dayjs | null>,
-    errors: Record<DateKey, string>,
-    fromDate: Dayjs | null,
-    setError: (field: DateKey, msg: string) => void,
-    set: (patch: { createdDateFrom?: string; createdDateTo?: string }) => void
-) => {
-    const validateDate = (field: DateKey, date: Dayjs | null) => {
-        if (!date) return "";
-        if (!date.isValid()) return pickerErrors.invalidDate;
-        if (date.isAfter(today(), "day")) return pickerErrors.maxDate;
-        if (field === "createdDateFrom" && dates.createdDateTo && date.isAfter(dates.createdDateTo, "day"))
-            return "From date cannot be after To date";
-        if (field === "createdDateTo" && dates.createdDateFrom && date.isBefore(dates.createdDateFrom, "day"))
-            return pickerErrors.minDate;
-        return "";
-    };
-
-    const updateDate = (field: DateKey, date: Dayjs | null) => {
-        const error = validateDate(field, date);
-        if (error) return setError(field, error);
-        set({ [field]: date ? formatDate(date.startOf("day")) : "" });
-        setError(field, "");
-    };
-
-    return (
-        {
-            label,
-            value: dates[field],
-            format: DATE_FMT,
-            views: ["year", "month", "day"] as const,
-            openTo: "day" as const,
-            maxDate: today(),
-            minDate: field === "createdDateTo" ? fromDate ?? undefined : undefined,
-            onChange: (date: Dayjs | null) => updateDate(field, date),
-            onError: (reason: string) => {
-                if (!reason) setError(field, "");
-                else if (pickerErrors[reason]) setError(field, pickerErrors[reason]);
-            },
-            slotProps: {
-                actionBar: { actions: ["today"], sx: { m: 0, p: 0.5 } },
-                popper: { sx: popperSx },
-                textField: { size: "small", fullWidth: true, error: !!errors[field], helperText: errors[field], onKeyDown: dateKeyDown },
-                day: (ownerState: { day: Dayjs }) => ({ sx: { opacity: ownerState.day.isAfter(today(), "day") ? 0.4 : 1 } })
-            }
-        }
-    );
+    date: Dayjs | null,
+    dates: Record<DateKey, Dayjs | null>
+): string => {
+    if (!date) return "";
+    if (!date.isValid()) return pickerErrors.invalidDate;
+    if (date.isAfter(today(), "day")) return pickerErrors.maxDate;
+    if (field === "createdDateFrom" && dates.createdDateTo && date.isAfter(dates.createdDateTo, "day"))
+        return "From date cannot be after To date";
+    if (field === "createdDateTo" && dates.createdDateFrom && date.isBefore(dates.createdDateFrom, "day"))
+        return pickerErrors.minDate;
+    return "";
 };
 
 export const DASHBOARD_QUICK_RANGES = [

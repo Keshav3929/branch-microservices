@@ -9,7 +9,7 @@ import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import MultiSelectAutoComplete from "../../components/MultiSelectAutoComplete";
 import type { BranchFilters } from "./branch-filter";
 import type { DropdownOptions } from "../branchApi";
-import { DATE_FMT, today, parseDate, formatDate, pickerErrors, popperSx, DateKey, toIds, getQuickRangeDates, dateKeyDown, DASHBOARD_QUICK_RANGES } from "../filterUtils";
+import { DATE_FMT, today, parseDate, formatDate, pickerErrors, popperSx, DateKey, toIds, getQuickRangeDates, dateKeyDown, DASHBOARD_QUICK_RANGES, validateDateRange } from "../filterUtils";
 import { Dayjs } from "dayjs";
 
 const gridStyle = { display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))", lg: "repeat(4, minmax(0, 1fr))" }, gap: 2};
@@ -37,16 +37,7 @@ export default function DashboardFilterBar({
     const fromDate = parseDate(filters.createdDateFrom);
     const toDate = parseDate(filters.createdDateTo);
     const dates: Record<DateKey, Dayjs | null> = { createdDateFrom: fromDate, createdDateTo: toDate };
-    const validateDate = (field: DateKey, date: Dayjs | null) => {
-        if (!date) return "";
-        if (!date.isValid()) return pickerErrors.invalidDate;
-        if (date.isAfter(today(), "day")) return pickerErrors.maxDate;
-        if (field === "createdDateFrom" && toDate && date.isAfter(toDate, "day"))
-            return "From date cannot be after To date";
-        if (field === "createdDateTo" && fromDate && date.isBefore(fromDate, "day"))
-            return pickerErrors.minDate;
-        return "";
-    };
+    const validateDate = (field: DateKey, date: Dayjs | null) => validateDateRange(field, date, dates);
     const updateDate = (field: DateKey, date: Dayjs | null) => {
         const error = validateDate(field, date);
         if (error) return setError(field, error);

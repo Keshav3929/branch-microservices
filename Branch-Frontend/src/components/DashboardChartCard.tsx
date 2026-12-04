@@ -104,7 +104,7 @@ export default function DashboardChartCard({
                             </TableRow>
                         ) : (
                             paginatedData.map((row, idx) => (
-                                <TableRow key={row.id ?? `${row.category}-${idx}`} hover sx={{ "&:nth-of-type(even)": { bgcolor: "rgba(0, 0, 0, 0.02)" }, "&:hover": { bgcolor: "rgba(37, 99, 235, 0.06)" } }} > {tableColumns.map(col => {
+                                <TableRow key={row.id ?? `${row.category}-${idx}`} hover sx={{ "&:nth-of-type(even)": { bgcolor: "rgba(0, 0, 0, 0.02)" }, "&:hover": { bgcolor: "rgba(37, 99, 235, 0.06)" } }}>{tableColumns.map(col => {
                                         const rawVal = row[col.key];
                                         const countNum = Number(rawVal ?? 0);
                                         if (col.isCount && onCountClick && countNum > 0) {

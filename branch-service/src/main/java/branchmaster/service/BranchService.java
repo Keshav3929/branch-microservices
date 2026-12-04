@@ -25,6 +25,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.cache.annotation.CacheEvict;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -66,12 +67,11 @@ public class BranchService {
         return Map.of("total", total, "active", active, "inactive", total - active);
     }
 
-
     public CreationTrendsDto getCreationTrends(String granularity, BranchSearchRequestDto filters) {
         filters = filters == null ? new BranchSearchRequestDto() : filters;
 
-        var from = filters.getCreatedDateFrom();
-        var to = filters.getCreatedDateTo();
+        LocalDate from = filters.getCreatedDateFrom();
+        LocalDate to = filters.getCreatedDateTo();
 
         if (from != null && to != null && from.isAfter(to))
             throw new BranchException(BranchException.Type.INVALID_DATE_RANGE);
@@ -84,12 +84,11 @@ public class BranchService {
             case "yearly" -> "%Y";
             default -> throw new BranchException(BranchException.Type.INVALID_GRANULARITY);
         };
-        var trends = branchAnalyticsRepository.findCreationTrendRows(filters, format)
+        List<CreationTrendsDto.TrendPoint> trends = branchAnalyticsRepository.findCreationTrendRows(filters, format)
                 .stream().map(r -> new CreationTrendsDto.TrendPoint(r.getPeriod(), r.getCount())).toList();
 
         return new CreationTrendsDto(normalized, trends);
     }
-
 
     private void notifyChange(Branch saved, String operation) {
         BranchResponseDto details = toResponse(saved);
@@ -171,21 +170,20 @@ public class BranchService {
 
     public BranchAnalyticsDto getAnalytics(BranchSearchRequestDto filters) {
         filters = filters == null ? new BranchSearchRequestDto() : filters;
-        var counts = branchAnalyticsRepository.findCounts(filters);
-        var locations = dropdownClient.getLocations();
-        var organizations = dropdownClient.getOrganizations();
-        var regionNames = locations.regions().stream().collect(Collectors.toMap(DropdownOptionsDto.DropdownOptionDto::id, DropdownOptionsDto.DropdownOptionDto::name));
-        var organizationNames = organizations.organizations().stream().collect(Collectors.toMap(DropdownOptionsDto.DropdownOptionDto::id, DropdownOptionsDto.DropdownOptionDto::name));
-        var regions = branchAnalyticsRepository.findRegionAnalytics(filters).stream()
+        BranchAnalyticsRepository.CountResult counts = branchAnalyticsRepository.findCounts(filters);
+        DropdownOptionsDto.Locations locations = dropdownClient.getLocations();
+        DropdownOptionsDto.Organizations organizations = dropdownClient.getOrganizations();
+        Map<Long, String> regionNames = locations.regions().stream().collect(Collectors.toMap(DropdownOptionsDto.DropdownOptionDto::id, DropdownOptionsDto.DropdownOptionDto::name));
+        Map<Long, String> organizationNames = organizations.organizations().stream().collect(Collectors.toMap(DropdownOptionsDto.DropdownOptionDto::id, DropdownOptionsDto.DropdownOptionDto::name));
+        List<BranchAnalyticsDto.RegionStats> regions = branchAnalyticsRepository.findRegionAnalytics(filters).stream()
                 .map(r -> new BranchAnalyticsDto.RegionStats(regionNames.getOrDefault(r.getRegionId(), "Unknown"), r.getActive(), r.getInactive())).toList();
-        var types = branchAnalyticsRepository.findTypeAnalytics(filters).stream()
+        List<BranchAnalyticsDto.TypeStats> types = branchAnalyticsRepository.findTypeAnalytics(filters).stream()
                 .map(r -> new BranchAnalyticsDto.TypeStats(r.getBranchType(), r.getCount())).toList();
-        var orgStats = branchAnalyticsRepository.findOrganizationAnalytics(filters).stream()
+        List<BranchAnalyticsDto.OrganizationStats> orgStats = branchAnalyticsRepository.findOrganizationAnalytics(filters).stream()
                 .map(r -> new BranchAnalyticsDto.OrganizationStats(organizationNames.getOrDefault(r.getOrganizationId(), "Unknown"), r.getCount())).toList();
-        var trends = branchAnalyticsRepository.findCreationTrendRows(filters, "%Y-%m-%d").stream()
+        List<BranchAnalyticsDto.CreationStats> trends = branchAnalyticsRepository.findCreationTrendRows(filters, "%Y-%m-%d").stream()
                 .map(r -> new BranchAnalyticsDto.CreationStats(r.getPeriod(), r.getCount())).toList();
 
         return new BranchAnalyticsDto(counts.getTotal(), counts.getActive(), counts.getInactive(), regions, types, orgStats, trends);
     }
-
 }
