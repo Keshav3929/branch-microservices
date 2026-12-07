@@ -2,7 +2,7 @@ FROM eclipse-temurin:21-jdk AS build
 
 WORKDIR /workspace/config-server
 
-COPY config-server/ ./
+COPY . ./
 
 RUN chmod +x gradlew \
     && ./gradlew --no-daemon clean bootJar -x test \
