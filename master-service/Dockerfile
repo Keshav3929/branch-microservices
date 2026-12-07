@@ -1,6 +1,8 @@
 FROM eclipse-temurin:21-jdk AS build
 WORKDIR /workspace/master-service
-COPY master-service/ ./
+
+COPY . ./
+
 RUN chmod +x gradlew \
     && ./gradlew --no-daemon clean bootJar -x test \
     && JAR="$(find build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-plain.jar' | head -n 1)" \
