@@ -14,7 +14,7 @@ public class CorsConfig {
         CorsConfiguration config = new CorsConfiguration();
 
         config.addAllowedOrigin("http://localhost:5173");
-        config.addAllowedOrigin("https://branch-microservices.vercel.app/");
+        config.addAllowedOrigin("https://branch-microservices.vercel.app");
 
         config.addAllowedMethod("*");
         config.addAllowedHeader("*");
