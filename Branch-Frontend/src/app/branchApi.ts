@@ -156,15 +156,7 @@ axios.interceptors.response.use(
 );
 
 type Credentials = { username: string; password: string };
-<<<<<<< HEAD
-export const login = (body: Credentials) => axios.post<Session>("auth/login", body);
-export const register = (body: Credentials) => axios.post<Session>("auth/register", body);
-
-export const getUsers = () => axios.get<UserOption[]>("auth/users");
-export const getUserName = ( userId: number | null, users: UserOption[]) => users.find(user => user.id === userId)?.username ?? "-";
-=======
 export const login = (body: Credentials) => unwrap(axios.post<Session>("auth/login", body));
 export const register = (body: Credentials) => unwrap(axios.post<Session>("auth/register", body));
 export const getUsers = () => unwrap(axios.get<UserOption[]>("auth/users"));
 export const getUserName = (userId: number | null, users: UserOption[]) => users.find((u) => u.id === userId)?.username ?? "-";
->>>>>>> feaa1e8 (some more improvement in code)
