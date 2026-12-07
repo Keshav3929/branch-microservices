@@ -207,9 +207,8 @@ export default function BranchManagement() {
     return () => request.abort();
   }, [dispatch, query]);
 
+
   useEffect(() => {
-    if (scope === "all" && counts.all.total !== 0) return;
-    
     const controller = new AbortController();
     const countParams = scope === "date"
       ? { createdDateFrom: modes.date.applied.createdDateFrom || undefined, createdDateTo: modes.date.applied.createdDateTo || undefined }
@@ -220,11 +219,15 @@ export default function BranchManagement() {
         if (!controller.signal.aborted) {
           setCounts(c => ({ ...c, [scope]: nextCounts }));
         }
-      } catch { }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          console.error("Failed to fetch branch counts:", error);
+        }
+      }
     };
     void run();
     return () => controller.abort();
-  }, [scope, modes.date.applied.createdDateFrom, modes.date.applied.createdDateTo]);
+  }, [ scope, modes.date.applied.createdDateFrom, modes.date.applied.createdDateTo, branchesVersion ]);
 
   const afterChange = () => {
     setBranchesVersion(v => v + 1);
