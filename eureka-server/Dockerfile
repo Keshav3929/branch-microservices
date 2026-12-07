@@ -2,7 +2,7 @@ FROM eclipse-temurin:21-jdk AS build
 
 WORKDIR /workspace/eureka-server
 
-COPY eureka-server/ ./
+COPY . ./
 
 RUN chmod +x gradlew \
     && ./gradlew --no-daemon clean bootJar -x test \
