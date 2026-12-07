@@ -9,7 +9,7 @@ spring:
   config:
     import:
       - "optional:file:.env[.properties]"
-      - "configserver:-https://config-server-spgb.onrender.com"
+      - "configserver:https://config-server-spgb.onrender.com"
 
 server:
   port: 8084
