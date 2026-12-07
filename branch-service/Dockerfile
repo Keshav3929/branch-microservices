@@ -3,7 +3,7 @@ WORKDIR /workspace/branch-service
 
 COPY . ./
 
-COPY common-service/ /workspace/common-service/
+COPY . ./
 RUN chmod +x gradlew \
     && ./gradlew --no-daemon clean bootJar -x test \
     && JAR="$(find build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-plain.jar' | head -n 1)" \
