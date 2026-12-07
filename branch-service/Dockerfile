@@ -1,6 +1,8 @@
 FROM eclipse-temurin:21-jdk AS build
 WORKDIR /workspace/branch-service
-COPY branch-service/ ./
+
+COPY . ./
+
 COPY common-service/ /workspace/common-service/
 RUN chmod +x gradlew \
     && ./gradlew --no-daemon clean bootJar -x test \
