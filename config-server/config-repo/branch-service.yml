@@ -51,3 +51,12 @@ server:
 app:
   gateway:
     internal-key: ${GATEWAY_INTERNAL_KEY}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: https://eureka-server-30rj.onrender.com/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
