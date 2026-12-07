@@ -17,7 +17,6 @@ export type PieChartProps = {
     valueField: string;
     height?: number;
     engine?: ChartEngine;
-    // onSliceClick removed - charts should not have drill-down functionality
 };
 
 const PALETTE = [ "#2563eb", "#06b6d4", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#14b8a6", "#f97316", "#6366f1", "#84cc16"];

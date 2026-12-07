@@ -8,11 +8,11 @@ import Drawer from "../../components/Drawer";
 import BranchFormFields from "../../components/BranchForm";
 import { showSuccess, showError } from "../../components/SweetAlert";
 import branchSchema from "../branch-validation";
-import { saveBranches, parseApiError } from "../branchApi";
-import { initialForm, OptionsData, toPayload } from "../branchUtils";
+import { saveBranches, parseApiError, type DropdownOptions } from "../branchApi";
+import { initialForm, toPayload } from "../branchUtils";
 import type { Branch } from "../../types/BranchSchema";
 
-interface AddFormProps { open: boolean; onClose: () => void; onSuccess: (branches: Branch[]) => void; optionsData: OptionsData }
+interface AddFormProps { open: boolean; onClose: () => void; onSuccess: (branches: Branch[]) => void; optionsData: DropdownOptions }
 
 type FormValues = typeof initialForm;
 type BatchValues = { branches: FormValues[] };

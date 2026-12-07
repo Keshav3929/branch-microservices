@@ -9,12 +9,12 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import Drawer from "../../components/Drawer";
 import { showSuccess, showError } from "../../components/SweetAlert";
 import branchSchema from "../branch-validation";
-import { parseApiError, saveBranches } from "../branchApi";
-import { toPayload, parseIdList, type OptionsData } from "../branchUtils";
+import { parseApiError, saveBranches, type DropdownOptions } from "../branchApi";
+import { toPayload, parseIdList } from "../branchUtils";
 import BranchFormFields from "../../components/BranchForm";
 import type { Branch } from "../../types/BranchSchema";
 
-interface UpdateFormProps { open: boolean; onClose: () => void; onSuccess: (branch: Branch) => void; branch: Branch | null; optionsData: OptionsData }
+interface UpdateFormProps { open: boolean; onClose: () => void; onSuccess: (branch: Branch) => void; branch: Branch | null; optionsData: DropdownOptions }
 
 // DB nulls become empty strings so the form never shows placeholder text; every Branch field is kept for the update call
 const toFormValues = (b: Branch) => ({

@@ -9,15 +9,16 @@ import TextArea from "./TextArea";
 import Attachment from "./Attachment";
 import MultiSelectAutoComplete from "./MultiSelectAutoComplete";
 import { showError } from "./SweetAlert";
-import { splitCsv, joinCsv, pickId, gridStyle, type OptionItem, type OptionsData } from "../app/branchUtils";
+import { splitCsv, joinCsv, pickId, gridStyle } from "../app/branchUtils";
+import type { DropdownOption, DropdownOptions } from "../app/branchApi";
 
 // kinds: text | num (numeric id) | str (id kept as string) | pick (plain string) | multi (comma-separated) | status
 type Kind = "text" | "num" | "str" | "pick" | "multi" | "status";
-type Field = readonly [kind: Kind, key: string, label: string, source?: keyof OptionsData | string[]];
+type Field = readonly [kind: Kind, key: string, label: string, source?: keyof DropdownOptions | string[]];
 
 const DAYS = ["All", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-const WORKING_DAYS_ONLY = DAYS.slice(1); // ["Monday", ..., "Sunday"] - without "All"
-const SECTIONS: { title: string; sub: string; icon: ReactNode; pre?: Field; fields: Field[] }[] = [
+const WORKING_DAYS_ONLY = DAYS.slice(1);
+const SECTIONS: { title: string; sub: string; icon: ReactNode; fields: Field[] }[] = [
     {
         title: "General Details", sub: "Branch identity and organization", icon: <BusinessIcon />, fields: [
             ["text", "branchCode", "Branch Code*"], ["text", "branchName", "Branch Name*"], ["text", "communicationName", "Communication Name"],
@@ -55,7 +56,7 @@ interface Props {
     set: (patch: Record<string, unknown>) => void;          // writes values
     errOf: (name: string) => string | undefined;
     onBlur?: (e: FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
-    optionsData: OptionsData;
+    optionsData: DropdownOptions;
     prefix?: string;                                        // "branches.0." in the batch form
     stars?: boolean;                                        // false: only Status keeps its "*" (edit form)
     emptyId?: number | null;                                // value stored when a numeric dropdown is cleared
@@ -80,12 +81,12 @@ export default function BranchFormFields({ data, set, errOf, onBlur, optionsData
                 return <TextField key={key} {...common} name={prefix + key} value={String(v ?? "")}
                     onChange={e => set({ [key]: e.target.value })} onBlur={onBlur} />;
             case "num":
-                return <MultiSelectAutoComplete key={key} {...common} options={list as OptionItem[]}
-                    value={(list as OptionItem[]).find(o => v != null && Number(o.id) === Number(v)) ?? null}
+                return <MultiSelectAutoComplete key={key} {...common} options={list as DropdownOption[]}
+                    value={(list as DropdownOption[]).find(o => v != null && Number(o.id) === Number(v)) ?? null}
                     onChange={x => set({ [key]: pickId(x) ?? emptyId })} />;
             case "str":
-                return <MultiSelectAutoComplete key={key} {...common} options={list as OptionItem[]}
-                    value={(list as OptionItem[]).find(o => String(o.id) === v) ?? null}
+                return <MultiSelectAutoComplete key={key} {...common} options={list as DropdownOption[]}
+                    value={(list as DropdownOption[]).find(o => String(o.id) === v) ?? null}
                     onChange={x => set({ [key]: pickId(x)?.toString() ?? "" })} />;
             case "pick":
                 return <MultiSelectAutoComplete key={key} {...common} options={list as string[]}

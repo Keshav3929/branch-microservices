@@ -7,12 +7,8 @@ interface AttachmentProps {
     accept?: string;
 }
 
-function Attachment({
-    label, onChange, accept
-}: AttachmentProps) {
+export default function Attachment({ label, onChange, accept }: AttachmentProps) {
     return (
-        <Button variant="outlined" component="label" > {label} <input type="file" hidden accept={accept} onChange={onChange} /> </Button>
+        <Button variant="outlined" component="label">{label}<input type="file" hidden accept={accept} onChange={onChange} /></Button>
     );
 }
-
-export default Attachment;

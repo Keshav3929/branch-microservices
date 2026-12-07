@@ -21,7 +21,6 @@ export type ColumnChartProps = {
     stacked?: boolean;
     height?: number;
     engine?: ChartEngine;
-    // onBarClick removed - charts should not have drill-down functionality
 };
 
 const toHexColor = (c: string | number | undefined, defaultColor = "#1976d2"): string => {
@@ -47,7 +46,6 @@ export default function ColumnChart({
         return source.map(item => ({ ...item, category: String(item[categoryField] ?? "") }));
     }, [data, categoryField]);
 
-    const chartTitle = title;
     // ----------------- AmCharts 5 Build -----------------
     const buildAmCharts = useCallback(() => {
         if (!am5Ref.current || !rows.length || engine !== "amcharts") return;
@@ -74,9 +72,7 @@ export default function ColumnChart({
         xAxis.data.setAll(rows);
 
         if (valueFields.length > 1) {
-            const legend = chart.children.push(
-                am5.Legend.new(root, { centerX: am5.p50, x: am5.p50 })
-            );
+            const legend = chart.children.push(am5.Legend.new(root, { centerX: am5.p50, x: am5.p50 }));
             legend.data.setAll(chart.series.values);
         }
         return root;
@@ -90,17 +86,14 @@ export default function ColumnChart({
 
     // ----------------- ApexCharts Options -----------------
     const apexSeries = useMemo(() => {
-        return valueFields.map(vf => ({
-            name: vf.name,
-            data: rows.map(r => Number(r[vf.field] ?? 0))
-        }));
+        return valueFields.map(vf => ({ name: vf.name, data: rows.map(r => Number(r[vf.field] ?? 0)) }));
     }, [valueFields, rows]);
 
     const apexOptions = useMemo<ApexCharts.ApexOptions>(() => {
         return {
             chart: { type: "bar", stacked, toolbar: { show: false }, animations: { enabled: true, speed: 600 }, fontFamily: theme.typography.fontFamily },
             plotOptions: { bar: { horizontal: false, columnWidth: "55%", borderRadius: 4 } },
-            colors: valueFields.map((f, i) => toHexColor(f.color, ["#1976d2", "#2e7d32", "#d32f2f", "#f9a825"][i % 4]) ),
+            colors: valueFields.map((f, i) => toHexColor(f.color, ["#1976d2", "#2e7d32", "#d32f2f", "#f9a825"][i % 4])),
             xaxis: { categories: rows.map(r => String(r.category)), labels: { rotate: -35, style: { fontSize: "11px", colors: "#64748b" } } },
             yaxis: { labels: { style: { fontSize: "11px", colors: "#64748b" }, formatter: val => Math.round(val).toString() } },
             grid: { borderColor: "#f1f5f9", strokeDashArray: 3 },
@@ -111,7 +104,7 @@ export default function ColumnChart({
 
     return (
         <Box sx={{ width: "100%" }}>
-            <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1.5, color: "text.secondary" }}> {chartTitle} </Typography>
+            <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1.5, color: "text.secondary" }}>{title}</Typography>
             {!rows.length ? (
                 <Typography color="text.secondary" textAlign="center" py={5}> No chart data available. </Typography>
             ) : engine === "amcharts" ? (

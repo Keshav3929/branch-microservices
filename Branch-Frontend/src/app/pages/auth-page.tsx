@@ -75,8 +75,8 @@ export default function AuthPage() {
                 setTouched({});
                 setBanner({ severity: "success", text: "Account created. Please sign in." });
             } else {
-                const { data } = await login({ username, password: form.password });
-                saveSession(data); // App switches to the dashboard layout
+                const session = await login({ username, password: form.password });
+                saveSession(session); // App switches to the dashboard layout
             }
         } catch (err) {
             const { message, fields } = parseApiError(err);

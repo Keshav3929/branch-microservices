@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { isCancel } from "axios";
 import dayjs from "dayjs";
 import {
-    Alert, Box, CircularProgress, Typography, Stack, ToggleButton,
-    ToggleButtonGroup, Card, IconButton, Tooltip, Chip, Paper, Button,
-    FormControl, InputLabel, Select, MenuItem
+  Alert, Box, CircularProgress, Typography, Stack, ToggleButton,
+  ToggleButtonGroup, Card, IconButton, Tooltip, Chip, Paper, Button,
+  FormControl, InputLabel, Select, MenuItem
 } from "@mui/material";
 import { Refresh as RefreshIcon, Assessment as AssessmentIcon, FilterList as FilterListIcon, FileDownload as FileDownloadIcon } from "@mui/icons-material";
 import type { MRT_PaginationState, MRT_SortingState } from "material-react-table";
@@ -15,471 +15,290 @@ import GaugeChart from "../../components/GaugeChart";
 import DashboardChartCard from "../../components/DashboardChartCard";
 import DashboardStatTiles from "../../components/DashboardStatTiles";
 import BranchDrilldownDialog from "../../components/BranchDrilldownDialog";
-import { useDispatch, useSelector } from "react-redux";
-import type { AppDispatch } from "../../redux/store";
+import { useAppDispatch, useAppSelector } from "../../redux/store";
 import { fetchDropdownOptions, fetchUsers, selectFreshDropdownOptions, selectFreshUsers } from "../../redux/cacheSlice";
-import { getFilterChips, exportBranchExcel } from "../branchUtils";
-import { searchBranches, getAnalytics, getCreationTrends, getCounts } from "../branchApi";
-import type { BranchAnalytics, DropdownOptions, BranchSearchRequest, CreationTrendsResponse } from "../branchApi";
+import { getFilterChips, exportBranchExcel, pageHeaderCardSx, pageHeaderIconSx, removeFilterChip, type BranchFilters, type FilterChip } from "../branchUtils";
+import { EMPTY_OPTIONS, searchBranches, getAnalytics, getCreationTrends, getCounts } from "../branchApi";
+import type { BranchAnalytics, BranchSearchRequest, CreationTrendsResponse, DropdownOptions } from "../branchApi";
 import { formatDate } from "../filterUtils";
 import DashboardFilterBar from "./dashboard-filter";
-import type { BranchFilters, FilterChip } from "./branch-filter";
 import type { Branch } from "../../types/BranchSchema";
 import type { ChartEngine, TableBreakdownRow, DrilldownPayload } from "../../types/chartTypes";
 
 const defaultFilters = (): BranchFilters => {
-    const now = dayjs();
-    const to = formatDate(now);
-    const from = formatDate(now.subtract(7, "day"));
-    return {
-        search: "",
-        branchType: [],
-        organizationId: [],
-        regionId: [],
-        countryId: [],
-        status: [],
-        createdDateFrom: from,
-        createdDateTo: to
-    };
-};
-
-const emptyOptions: DropdownOptions = {
-    organizations: [], branchTypes: [], regions: [], countries: [],
-    states: [], cities: [], contactPersons: [], workingHours: []
+  const now = dayjs();
+  return {
+    search: "", branchType: [], organizationId: [], regionId: [], countryId: [], status: [],
+    createdDateFrom: formatDate(now.subtract(7, "day")), createdDateTo: formatDate(now)
+  };
 };
 
 type TrendLevel = "yearly" | "monthly" | "weekly" | "daily";
 
+function buildSearchRequest(filterObj: BranchFilters): BranchSearchRequest {
+  return {
+    organizationId: filterObj.organizationId.length ? filterObj.organizationId : undefined,
+    regionId: filterObj.regionId.length ? filterObj.regionId : undefined,
+    countryId: filterObj.countryId.length ? filterObj.countryId : undefined,
+    branchType: filterObj.branchType.length ? filterObj.branchType : undefined,
+    status: filterObj.status.length === 1 ? filterObj.status[0] === "Active" : undefined,
+    createdDateFrom: filterObj.createdDateFrom || undefined,
+    createdDateTo: filterObj.createdDateTo || undefined
+  };
+}
+
 function getTrendDateRange(period: string): { from: string; to: string } | null {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(period)) {
-        return { from: formatDate(dayjs(period)), to: formatDate(dayjs(period)) };
-    }
-    if (/^\d{4}-\d{2}$/.test(period)) {
-        const month = dayjs(`${period}-01`);
-        return { from: formatDate(month.startOf("month")), to: formatDate(month.endOf("month")) };
-    }
-    if (/^\d{4}$/.test(period)) {
-        const year = dayjs(`${period}-01-01`);
-        return { from: formatDate(year.startOf("year")), to: formatDate(year.endOf("year")) };
-    }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(period)) {
+    return { from: formatDate(dayjs(period)), to: formatDate(dayjs(period)) };
+  }
+  if (/^\d{4}-\d{2}$/.test(period)) {
+    const month = dayjs(`${period}-01`);
+    return { from: formatDate(month.startOf("month")), to: formatDate(month.endOf("month")) };
+  }
+  if (/^\d{4}$/.test(period)) {
+    const year = dayjs(`${period}-01-01`);
+    return { from: formatDate(year.startOf("year")), to: formatDate(year.endOf("year")) };
+  }
 
-    const weeklyMatch = /^(\d{4})-W(\d{2})$/.exec(period);
-    if (weeklyMatch) {
-        const year = Number(weeklyMatch[1]);
-        const week = Number(weeklyMatch[2]);
-        const fourthJanuary = dayjs(`${year}-01-04`);
-        const firstIsoWeekStart = fourthJanuary.subtract((fourthJanuary.day() + 6) % 7, "day");
-        const weekStart = firstIsoWeekStart.add(week - 1, "week");
-        return { from: formatDate(weekStart), to: formatDate(weekStart.add(6, "day")) };
-    }
+  const weeklyMatch = /^(\d{4})-W(\d{2})$/.exec(period);
+  if (weeklyMatch) {
+    const fourthJanuary = dayjs(`${Number(weeklyMatch[1])}-01-04`);
+    const weekStart = fourthJanuary.subtract((fourthJanuary.day() + 6) % 7, "day").add(Number(weeklyMatch[2]) - 1, "week");
+    return { from: formatDate(weekStart), to: formatDate(weekStart.add(6, "day")) };
+  }
 
-    return null;
+  return null;
+}
+
+function resolveDrilldownFilters(drilldown: DrilldownPayload, base: BranchSearchRequest, optionsData: DropdownOptions): BranchSearchRequest | null {
+  const value = String(drilldown.value ?? "");
+  const next = { ...base };
+  if (drilldown.source === "status") {
+    const lower = value.toLowerCase();
+    if (lower !== "active" && lower !== "inactive") return null;
+    next.status = lower === "active";
+    return next;
+  }
+  if (drilldown.source === "organization") {
+    const org = optionsData.organizations.find(i => i.name === value || String(i.id) === value);
+    if (!org) return null;
+    next.organizationId = [org.id];
+    return next;
+  }
+  if (drilldown.source === "region") {
+    const region = optionsData.regions.find(i => i.name === value || String(i.id) === value);
+    if (!region) return null;
+    next.regionId = [region.id];
+    if (drilldown.field === "active") next.status = true;
+    else if (drilldown.field === "inactive") next.status = false;
+    return next;
+  }
+  if (drilldown.source === "type") {
+    if (!value) return null;
+    next.branchType = [value];
+    return next;
+  }
+  if (drilldown.source === "trends") {
+    const dateRange = getTrendDateRange(value);
+    if (!dateRange) return null;
+    next.createdDateFrom = dateRange.from;
+    next.createdDateTo = dateRange.to;
+    return next;
+  }
+  return null;
 }
 
 export default function BranchDashboard() {
-    const dispatch = useDispatch<AppDispatch>();
-    const [engine, setEngine] = useState<ChartEngine>("recharts");
-    const [analytics, setAnalytics] = useState<BranchAnalytics | null>(null);
-    const [globalCounts, setGlobalCounts] = useState({ total: 0, active: 0, inactive: 0 });
-    const [totalFilteredCount, setTotalFilteredCount] = useState<number>(0);
-    const [loading, setLoading] = useState(true);
-    const [failed, setFailed] = useState(false);
-    const [filters, setFilters] = useState<BranchFilters>(defaultFilters);
-    const [appliedFilters, setAppliedFilters] = useState<BranchFilters>(defaultFilters);
-    const [drilldown, setDrilldown] = useState<DrilldownPayload | null>(null);
-    const [drilldownBranches, setDrilldownBranches] = useState<Branch[]>([]);
-    const [drilldownOpen, setDrilldownOpen] = useState(false);
-    const [drilldownLoading, setDrilldownLoading] = useState(false);
-    const [drilldownPagination, setDrilldownPagination] = useState<MRT_PaginationState>({
-        pageIndex: 0, pageSize: 10
+  const dispatch = useAppDispatch();
+  const [engine, setEngine] = useState<ChartEngine>("recharts");
+  const [analytics, setAnalytics] = useState<BranchAnalytics | null>(null);
+  const [globalCounts, setGlobalCounts] = useState({ total: 0, active: 0, inactive: 0 });
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [filters, setFilters] = useState<BranchFilters>(defaultFilters);
+  const [appliedFilters, setAppliedFilters] = useState<BranchFilters>(defaultFilters);
+  const [drilldown, setDrilldown] = useState<DrilldownPayload | null>(null);
+  const [drilldownBranches, setDrilldownBranches] = useState<Branch[]>([]);
+  const [drilldownLoading, setDrilldownLoading] = useState(false);
+  const [drilldownPagination, setDrilldownPagination] = useState<MRT_PaginationState>({ pageIndex: 0, pageSize: 10 });
+  const [drilldownSorting, setDrilldownSorting] = useState<MRT_SortingState>([]);
+  const [drilldownRowCount, setDrilldownRowCount] = useState(0);
+  const [drilldownError, setDrilldownError] = useState(false);
+  const drilldownRequestId = useRef(0);
+  const [creationTrendsLevel, setCreationTrendsLevel] = useState<TrendLevel>("monthly");
+  const [creationTrendsData, setCreationTrendsData] = useState<CreationTrendsResponse | null>(null);
+  const [creationTrendsLoading, setCreationTrendsLoading] = useState(false);
+  const [creationTrendsError, setCreationTrendsError] = useState<string | null>(null);
+  const [weeklySelectedMonth, setWeeklySelectedMonth] = useState<string>("");
+  const [refreshKey, setRefreshKey] = useState(0);
+  const optionsData = useAppSelector(selectFreshDropdownOptions) ?? EMPTY_OPTIONS;
+  const rawUsers = useAppSelector(selectFreshUsers);
+  const users = useMemo(() => rawUsers ?? [], [rawUsers]);
+  const availableMonths = useMemo(() => {
+    const months = new Set<string>();
+    (analytics?.creationTrends ?? []).forEach(item => {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(item.date)) months.add(item.date.slice(0, 7));
     });
-    const [drilldownSorting, setDrilldownSorting] = useState<MRT_SortingState>([]);
-    const [drilldownRowCount, setDrilldownRowCount] = useState(0);
-    const [drilldownError, setDrilldownError] = useState(false);
-    const drilldownRequestId = useRef(0);
-    const initialLoadComplete = useRef(false);
-    const initialFilters = useRef(appliedFilters);
-    const [creationTrendsLevel, setCreationTrendsLevel] = useState<TrendLevel>("monthly");
-    const [creationTrendsData, setCreationTrendsData] = useState<CreationTrendsResponse | null>(null);
-    const [creationTrendsLoading, setCreationTrendsLoading] = useState(false);
-    const [creationTrendsError, setCreationTrendsError] = useState<string | null>(null);
-    const [weeklySelectedMonth, setWeeklySelectedMonth] = useState<string>("");
-    // Use shared Redux cache for dropdown options, analytics, and users
-    const optionsData = useSelector(selectFreshDropdownOptions) ?? emptyOptions;
-    const rawUsers = useSelector(selectFreshUsers);
-    const users = useMemo(() => rawUsers ?? [], [rawUsers]);
-    const availableMonths = useMemo(() => {
-        const months = new Set<string>();
-        (analytics?.creationTrends ?? []).forEach(item => {
-            if (/^\d{4}-\d{2}-\d{2}$/.test(item.date)) {
-                months.add(item.date.slice(0, 7));
-            }
-        });
-        return Array.from(months).sort((a, b) => b.localeCompare(a));
-    }, [analytics]);
-    const currentMonth = useMemo(
-        () => availableMonths[0] ?? dayjs().format("YYYY-MM"),
-        [availableMonths]
-    );
-    const trendAbortRef = useRef<AbortController | null>(null);
-    const analyticsAbortRef = useRef<AbortController | null>(null);
-    // Build search request from applied filters
-    const buildSearchRequest = useCallback((filterObj: BranchFilters): BranchSearchRequest => {
-        const statusVal = filterObj.status.length === 1 ? filterObj.status[0] === "Active" : undefined;
-        return {
-            organizationId: filterObj.organizationId.length ? filterObj.organizationId : undefined,
-            regionId: filterObj.regionId.length ? filterObj.regionId : undefined,
-            countryId: filterObj.countryId.length ? filterObj.countryId : undefined,
-            branchType: filterObj.branchType.length ? filterObj.branchType : undefined,
-            status: statusVal,
-            createdDateFrom: filterObj.createdDateFrom || undefined,
-            createdDateTo: filterObj.createdDateTo || undefined
-        };
-    }, []);
-    // Fetch creation trends from API
-    const fetchCreationTrends = useCallback(async (
-        level: TrendLevel,
-        filterObj: BranchFilters,
-        signal: AbortSignal,
-        month?: string
-    ) => {
-        setCreationTrendsLoading(true);
-        setCreationTrendsError(null);
-        const searchReq = buildSearchRequest(filterObj);
-        // For weekly, add the selected month to the request
-        if (level === "weekly" && month) {
-            const [year, monthNum] = month.split("-").map(Number);
-            const startOfMonth = dayjs().year(year).month(monthNum - 1).startOf("month");
-            const endOfMonth = dayjs().year(year).month(monthNum - 1).endOf("month");
-            searchReq.createdDateFrom = formatDate(startOfMonth);
-            searchReq.createdDateTo = formatDate(endOfMonth);
-        }
-        try {
-            const response = await getCreationTrends(level, searchReq, signal);
-            if (signal.aborted) return;
-            setCreationTrendsData(response.data);
-        } catch (err) {
-            if (!isCancel(err) && !signal.aborted) setCreationTrendsError("Failed to load creation trends");
-        } finally {
-            if (!signal.aborted) setCreationTrendsLoading(false);
-        }
-    }, [buildSearchRequest]);
+    return Array.from(months).sort((a, b) => b.localeCompare(a));
+  }, [analytics]);
+  const currentMonth = availableMonths[0] ?? dayjs().format("YYYY-MM");
+  const totalFilteredCount = analytics?.total ?? 0;
 
-    // Refresh handler - preserves filters, refreshes data in place
-    const handleRefresh = useCallback(() => {
-        const searchReq = buildSearchRequest(appliedFilters);
-
-        analyticsAbortRef.current?.abort();
-
-        const controller = new AbortController();
-        analyticsAbortRef.current = controller;
-
-        setFailed(false);
-        setLoading(true);
-
-        Promise.all([
-            getAnalytics(searchReq, controller.signal),
-            getCounts({}, controller.signal)
-        ])
-            .then(([analyticsRes, countsRes]) => {
-                if (controller.signal.aborted)
-                    return;
-                setAnalytics(analyticsRes.data);
-                setTotalFilteredCount(analyticsRes.data.total);
-                setGlobalCounts(countsRes.data);
-            })
-            .catch(err => {
-                if (!isCancel(err) && !controller.signal.aborted) {
-                    setFailed(true);
-                }
-            })
-            .finally(() => {
-                if (!controller.signal.aborted) {
-                    setLoading(false);
-                }
-            });
-
-        trendAbortRef.current?.abort();
-        const trendController = new AbortController();
-        trendAbortRef.current = trendController;
-
-        fetchCreationTrends(
-            creationTrendsLevel,
-            appliedFilters,
-            trendController.signal,
-            creationTrendsLevel === "weekly" ? weeklySelectedMonth : undefined
-        );
-    }, [
-        appliedFilters,
-        creationTrendsLevel,
-        weeklySelectedMonth,
-        buildSearchRequest,
-        fetchCreationTrends
-    ]);
-
-    useEffect(() => {
-        const controller = new AbortController();
-        const loadDashboard = async () => {
-            try {
-                const [, , analyticsResult, countsResult] = await Promise.all([
-                    dispatch(fetchDropdownOptions()).unwrap(),
-                    dispatch(fetchUsers()).unwrap(),
-                    getAnalytics(buildSearchRequest(initialFilters.current), controller.signal),
-                    getCounts({}, controller.signal)
-                ]);
-                if (controller.signal.aborted) return;
-
-                setAnalytics(analyticsResult.data);
-                setTotalFilteredCount(analyticsResult.data.total);
-                setGlobalCounts(countsResult.data);
-
-                initialLoadComplete.current = true;
-            } catch (err) {
-                if (!controller.signal.aborted && !isCancel(err)) {
-                    setFailed(true);
-                }
-            } finally {
-                if (!controller.signal.aborted) setLoading(false);
-            }
-        };
-        loadDashboard();
-        return () => controller.abort();
-    }, [dispatch, buildSearchRequest]);
-    // Filter change effect
-    useEffect(() => {
-        if (!initialLoadComplete.current) return;
-
-        const searchReq = buildSearchRequest(appliedFilters);
-        analyticsAbortRef.current?.abort();
-
-        const controller = new AbortController();
-        analyticsAbortRef.current = controller;
-
-        setFailed(false);
-        setLoading(true);
-
-        getAnalytics(searchReq, controller.signal)
-            .then(res => {
-                if (controller.signal.aborted) return;
-                setAnalytics(res.data);
-                setTotalFilteredCount(res.data.total);
-            })
-            .catch(err => {
-                if (!isCancel(err) && !controller.signal.aborted) {
-                    setFailed(true);
-                }
-            })
-            .finally(() => {
-                if (!controller.signal.aborted) {
-                    setLoading(false);
-                }
-            });
-        return () => controller.abort();
-    }, [appliedFilters, buildSearchRequest]);
-
-    // Fetch creation trends when level or appliedFilters change
-    useEffect(() => {
-        // Abort previous trend request
-        if (trendAbortRef.current) {
-            trendAbortRef.current.abort();
-        }
-        const controller = new AbortController();
-        trendAbortRef.current = controller;
-        const month = creationTrendsLevel === "weekly" ? (weeklySelectedMonth || currentMonth) : undefined;
-        void fetchCreationTrends(creationTrendsLevel, appliedFilters, controller.signal, month);
-        return () => controller.abort();
-    }, [creationTrendsLevel, appliedFilters, weeklySelectedMonth, currentMonth, fetchCreationTrends]);
-
-    useEffect(() => {
-        return () => {
-            analyticsAbortRef.current?.abort();
-            trendAbortRef.current?.abort();
-        };
-    }, []);
-
-    const handleApplyFilters = (next?: BranchFilters) => {
-        const target = next ? { ...next } : { ...filters };
-        if (JSON.stringify(target) === JSON.stringify(appliedFilters)) { return; }
-        setFilters(target);
-        setAppliedFilters(target);
+  // Effect 1: Fetch global counts on mount and refresh only (no filter params)
+  useEffect(() => {
+    const controller = new AbortController();
+    const loadCounts = async () => {
+      try {
+        const countsRes = await getCounts({}, controller.signal);
+        if (!controller.signal.aborted) setGlobalCounts(countsRes);
+      } catch { /* ignore */ }
     };
-    const handleResetFilters = () => {
-        const def = defaultFilters();
-        setFilters(def);
-        if (JSON.stringify(def) !== JSON.stringify(appliedFilters)) { setAppliedFilters(def); }
+    void loadCounts();
+    return () => controller.abort();
+  }, [refreshKey]);
+
+  // Effect 2: Fetch dropdowns, users, and analytics (depends on appliedFilters)
+  useEffect(() => {
+    const controller = new AbortController();
+    const loadData = async () => {
+      setFailed(false);
+      setLoading(true);
+      try {
+        const [, , analyticsRes] = await Promise.all([
+          dispatch(fetchDropdownOptions()).unwrap(),
+          dispatch(fetchUsers()).unwrap(),
+          getAnalytics(buildSearchRequest(appliedFilters), controller.signal)
+        ]);
+        if (!controller.signal.aborted) setAnalytics(analyticsRes);
+      } catch (err) {
+        if (!controller.signal.aborted && !isCancel(err)) setFailed(true);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
     };
-    // Remove a single applied filter chip
-    const removeAppliedChip = (chip: FilterChip) => {
-        const next: BranchFilters = { ...appliedFilters };
+    void loadData();
+    return () => controller.abort();
+  }, [dispatch, appliedFilters, refreshKey]);
 
-        if (chip.key === "createdDateFrom" || chip.key === "createdDateTo") {
-            next[chip.key] = "";
-        } else if (chip.key === "search") {
-            next.search = "";
-        } else {
-            const values = (next[chip.key] as (string | number)[]) ?? [];
-            (next[chip.key] as (string | number)[]) =
-                values.filter(value => String(value) !== String(chip.value));
-        }
-        setFilters(next);
-        setAppliedFilters(next);
+  useEffect(() => {
+    const controller = new AbortController();
+    const searchReq = buildSearchRequest(appliedFilters);
+    if (creationTrendsLevel === "weekly") {
+      const month = weeklySelectedMonth || currentMonth;
+      const [year, monthNum] = month.split("-").map(Number);
+      const targetMonth = dayjs().year(year).month(monthNum - 1);
+      searchReq.createdDateFrom = formatDate(targetMonth.startOf("month"));
+      searchReq.createdDateTo = formatDate(targetMonth.endOf("month"));
+    }
+    const loadTrends = async () => {
+      setCreationTrendsLoading(true);
+      setCreationTrendsError(null);
+      try {
+        const trends = await getCreationTrends(creationTrendsLevel, searchReq, controller.signal);
+        if (!controller.signal.aborted) setCreationTrendsData(trends);
+      } catch (err) {
+        if (!isCancel(err) && !controller.signal.aborted) setCreationTrendsError("Failed to load creation trends");
+      } finally {
+        if (!controller.signal.aborted) setCreationTrendsLoading(false);
+      }
     };
-    // KPI tiles update the dashboard's status filter; they never open a drilldown table.
-    const handleTileClick = (type: "total" | "active" | "inactive") => {
-        if (type === "total") {
-            const clearedFilters: BranchFilters = { search: "", branchType: [], organizationId: [], regionId: [], countryId: [], status: [], createdDateFrom: "", createdDateTo: "" };
-            setFilters(clearedFilters);
-            setAppliedFilters(clearedFilters);
-            return;
-        }
-        const status = [type === "active" ? "Active" : "Inactive"];
-        const next = { ...appliedFilters, status };
-        setFilters(next);
-        setAppliedFilters(next);
+    void loadTrends();
+    return () => controller.abort();
+  }, [creationTrendsLevel, appliedFilters, weeklySelectedMonth, currentMonth, refreshKey]);
+
+  const handleRefresh = () => setRefreshKey(k => k + 1);
+
+  const apply = (next: BranchFilters) => {
+    setFilters(next);
+    setAppliedFilters(next);
+  };
+  const handleApplyFilters = (next?: BranchFilters) => {
+    const target = next ? { ...next } : { ...filters };
+    if (JSON.stringify(target) === JSON.stringify(appliedFilters)) return;
+    apply(target);
+  };
+  const handleResetFilters = () => apply(defaultFilters());
+  const removeAppliedChip = (chip: FilterChip) => apply(removeFilterChip(appliedFilters, chip));
+  // KPI tiles update the dashboard's status filter; they never open a drilldown table.
+  const handleTileClick = (type: "total" | "active" | "inactive") => {
+    if (type === "total") return apply({ search: "", branchType: [], organizationId: [], regionId: [], countryId: [], status: [], createdDateFrom: "", createdDateTo: "" });
+    apply({ ...appliedFilters, status: [type === "active" ? "Active" : "Inactive"] });
+  };
+
+  const handleTableDrilldown = (payload: DrilldownPayload) => {
+    setDrilldown(payload);
+    setDrilldownBranches([]);
+    setDrilldownRowCount(0);
+    setDrilldownPagination(p => ({ ...p, pageIndex: 0 }));
+    setDrilldownSorting([]);
+  };
+
+  useEffect(() => {
+    if (!drilldown) return;
+    const resolved = resolveDrilldownFilters(drilldown, buildSearchRequest(appliedFilters), optionsData);
+    if (!resolved) return;
+    const controller = new AbortController();
+    const requestId = ++drilldownRequestId.current;
+    const sortColumn = drilldownSorting[0];
+    const sort = sortColumn && ["branchCode", "branchName", "branchType", "createdAt"].includes(sortColumn.id)
+      ? `${sortColumn.id},${sortColumn.desc ? "desc" : "asc"}`
+      : undefined;
+
+    const loadDrilldown = async () => {
+      setDrilldownError(false);
+      setDrilldownLoading(true);
+      try {
+        const result = await searchBranches(resolved, { page: drilldownPagination.pageIndex, size: drilldownPagination.pageSize, sort }, controller.signal);
+        if (requestId !== drilldownRequestId.current) return;
+        setDrilldownBranches(result.data?.content ?? []);
+        setDrilldownRowCount(result.data?.totalElements ?? 0);
+      } catch (error) {
+        if (!isCancel(error) && requestId === drilldownRequestId.current) setDrilldownError(true);
+      } finally {
+        if (requestId === drilldownRequestId.current) setDrilldownLoading(false);
+      }
     };
+    void loadDrilldown();
+    return () => controller.abort();
+  }, [drilldown, drilldownPagination, drilldownSorting, appliedFilters, optionsData]);
 
-    // Drilldown from table counts (not from charts anymore)
-    const handleTableDrilldown = useCallback((payload: DrilldownPayload) => {
-        setDrilldown(payload);
-        setDrilldownBranches([]);
-        setDrilldownRowCount(0);
-        setDrilldownPagination(prev => ({ ...prev, pageIndex: 0 }));
-        setDrilldownSorting([]);
-        setDrilldownOpen(true);
-    }, []);
-    useEffect(() => {
-        if (!drilldownOpen || !drilldown) return;
+  const handleExportDashboard = async () => {
+    try {
+      const res = await searchBranches(buildSearchRequest(appliedFilters), { page: 0, size: totalFilteredCount });
+      const list = res.data?.content ?? [];
+      if (list.length) exportBranchExcel(list, optionsData, users, "dashboard-branches.xlsx", "Branches");
+    } catch (err) {
+      if (!isCancel(err)) console.error("Export failed:", err);
+    }
+  };
 
-        const controller = new AbortController();
-        const requestId = ++drilldownRequestId.current;
-        setDrilldownLoading(false);
-        const filters = buildSearchRequest(appliedFilters);
-        const value = String(drilldown.value ?? "");
-
-        if (drilldown.source === "status") {
-            if (value.toLowerCase() !== "active" && value.toLowerCase() !== "inactive") {
-                setDrilldownBranches([]);
-                setDrilldownRowCount(0);
-                return;
-            }
-            filters.status = value.toLowerCase() === "active";
-        } else if (drilldown.source === "organization") {
-            const org = optionsData.organizations.find(item => item.name === value || String(item.id) === value);
-            if (!org) {
-                setDrilldownBranches([]);
-                setDrilldownRowCount(0);
-                return;
-            }
-            filters.organizationId = [org.id];
-        } else if (drilldown.source === "region") {
-            const region = optionsData.regions.find(item => item.name === value || String(item.id) === value);
-            if (!region) {
-                setDrilldownBranches([]);
-                setDrilldownRowCount(0);
-                return;
-            }
-            filters.regionId = [region.id];
-
-            if (drilldown.field === "active") filters.status = true;
-            else if (drilldown.field === "inactive") filters.status = false;
-        } else if (drilldown.source === "type") {
-            if (!value) {
-                setDrilldownBranches([]);
-                setDrilldownRowCount(0);
-                return;
-            }
-            filters.branchType = [value];
-        } else if (drilldown.source === "trends") {
-            const dateRange = getTrendDateRange(value);
-            if (!dateRange) {
-                setDrilldownBranches([]);
-                setDrilldownRowCount(0);
-                return;
-            }
-            filters.createdDateFrom = dateRange.from;
-            filters.createdDateTo = dateRange.to;
-        } else {
-            setDrilldownBranches([]);
-            setDrilldownRowCount(0);
-            return;
-        }
-
-        const sortableColumns = ["branchCode", "branchName", "branchType", "createdAt"];
-        const sortColumn = drilldownSorting[0];
-        const sort = sortColumn && sortableColumns.includes(sortColumn.id) ? `${sortColumn.id},${sortColumn.desc ? "desc" : "asc"}` : undefined;
-        setDrilldownError(false);
-        setDrilldownLoading(true);
-
-        searchBranches(filters, { page: drilldownPagination.pageIndex, size: drilldownPagination.pageSize, sort }, controller.signal)
-            .then(result => {
-                if (requestId !== drilldownRequestId.current) return;
-                setDrilldownBranches(result.data?.content ?? []);
-                setDrilldownRowCount(result.data?.totalElements ?? 0);
-            })
-            .catch(error => {
-                if (!isCancel(error) && requestId === drilldownRequestId.current) {
-                    setDrilldownError(true);
-                }
-            })
-            .finally(() => {
-                if (requestId === drilldownRequestId.current) {
-                    setDrilldownLoading(false);
-                }
-            });
-        return () => controller.abort();
-    }, [
-        drilldownOpen,
-        drilldown,
-        drilldownPagination,
-        drilldownSorting,
-        appliedFilters,
-        buildSearchRequest,
-        optionsData
-    ]);
-    const handleExportDashboard = useCallback(async () => {
-        const searchReq = buildSearchRequest(appliedFilters);
-        const controller = new AbortController();
-        try {
-            const fetchPromise = searchBranches(searchReq, { page: 0, size: totalFilteredCount }, controller.signal);
-            const res = await fetchPromise;
-            const list = res.data?.content ?? [];
-            if (list.length === 0) return;
-            exportBranchExcel(list, optionsData, users, "dashboard-branches.xlsx", "Branches");
-        } catch (err) {
-            if (!isCancel(err)) console.error("Export failed:", err);
-        }
-    }, [appliedFilters, buildSearchRequest, totalFilteredCount, optionsData, users]);
-
-    const appliedChips = useMemo(() => getFilterChips(appliedFilters, optionsData), [appliedFilters, optionsData]);
-    const total = analytics?.total || 1;
-    const trendsTableData: TableBreakdownRow[] = useMemo(() =>
-        creationTrendsData?.trends?.map(item => ({ category: item.period, count: item.count })) ?? [], [creationTrendsData]);
-    const orgTableData: TableBreakdownRow[] = useMemo(() =>
-        analytics?.branchesByOrganization?.map(item => ({
-            category: item.name, count: item.count, percentage: `${((item.count / total) * 100).toFixed(1)}%`
-        })) ?? [], [analytics, total]);
-    const statusTableData: TableBreakdownRow[] = useMemo(() => [
-        { category: "Active", count: analytics?.active ?? 0, percentage: `${(((analytics?.active ?? 0) / total) * 100).toFixed(1)}%` },
-        { category: "Inactive", count: analytics?.inactive ?? 0, percentage: `${(((analytics?.inactive ?? 0) / total) * 100).toFixed(1)}%` }
-    ], [analytics, total]);
-    const regionTableData: TableBreakdownRow[] = useMemo(() =>
-        analytics?.branchesByRegion?.map(item => ({
-            category: item.name, active: item.active, inactive: item.inactive, count: item.active + item.inactive
-        })) ?? [], [analytics]);
-    const typeTableData: TableBreakdownRow[] = useMemo(() =>
-        analytics?.branchesByType?.map(item => ({
-            category: item.name, count: item.count, percentage: `${((item.count / total) * 100).toFixed(1)}%`
-        })) ?? [], [analytics, total]);
-    const activeTileStatus = appliedFilters.status.length === 1 ? appliedFilters.status[0] === "Active" : undefined;
+  const appliedChips = useMemo(() => getFilterChips(appliedFilters, optionsData), [appliedFilters, optionsData]);
+  const total = analytics?.total || 1;
+  const trendsTableData: TableBreakdownRow[] = useMemo(() =>
+    creationTrendsData?.trends?.map(item => ({ category: item.period, count: item.count })) ?? [], [creationTrendsData]);
+  const orgTableData: TableBreakdownRow[] = useMemo(() =>
+    analytics?.branchesByOrganization?.map(item => ({
+      category: item.name, count: item.count, percentage: `${((item.count / total) * 100).toFixed(1)}%`
+    })) ?? [], [analytics, total]);
+  const statusTableData: TableBreakdownRow[] = useMemo(() => [
+    { category: "Active", count: analytics?.active ?? 0, percentage: `${(((analytics?.active ?? 0) / total) * 100).toFixed(1)}%` },
+    { category: "Inactive", count: analytics?.inactive ?? 0, percentage: `${(((analytics?.inactive ?? 0) / total) * 100).toFixed(1)}%` }
+  ], [analytics, total]);
+  const regionTableData: TableBreakdownRow[] = useMemo(() =>
+    analytics?.branchesByRegion?.map(item => ({
+      category: item.name, active: item.active, inactive: item.inactive, count: item.active + item.inactive
+    })) ?? [], [analytics]);
+  const typeTableData: TableBreakdownRow[] = useMemo(() =>
+    analytics?.branchesByType?.map(item => ({
+      category: item.name, count: item.count, percentage: `${((item.count / total) * 100).toFixed(1)}%`
+    })) ?? [], [analytics, total]);
+  const activeTileStatus = appliedFilters.status.length === 1 ? appliedFilters.status[0] === "Active" : undefined;
     return (
         <>
             <BranchHeader />
-            {/* Dashboard Header Bar */}
-            <Card elevation={0} sx={{ p: { xs: 2, sm: 2.5 }, mb: 2.5, borderRadius: 3, border: "1px solid #e2e8f0", background: "linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)", display: "flex", flexDirection: { xs: "column", md: "row" }, alignItems: { xs: "flex-start", md: "center" }, justifyContent: "space-between", gap: 2 }}>
+            <Card elevation={0} sx={pageHeaderCardSx}>
                 <Stack direction="row" spacing={1.5} alignItems="center">
-                    <Box sx={{ width: 44, height: 44, borderRadius: 2.5, bgcolor: "#17324d", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 12px rgba(23, 50, 77, 0.25)" }}>
-                        <AssessmentIcon sx={{ fontSize: 24 }} />
-                    </Box>
+                    <Box sx={pageHeaderIconSx}><AssessmentIcon sx={{ fontSize: 24 }} /></Box>
                     <Box>
                         <Typography variant="h5" sx={{ fontWeight: 800, color: "#0f172a", letterSpacing: -0.5 }}>Dashboard</Typography>
                         <Typography variant="body2" sx={{ color: "text.secondary", fontWeight: 500 }}>Branch analytics, performance trends, and operational breakdown</Typography>
@@ -689,15 +508,14 @@ export default function BranchDashboard() {
                     </Box>
                 </Box>
             ) : null}
-            {/* Drilldown Records Dialog */}
-            {drilldownError && drilldownOpen && (
+            {drilldownError && !!drilldown && (
                 <Alert severity="error" sx={{ mb: 2 }}>
                     Failed to load branch records. Please try again.
                 </Alert>
             )}
             <BranchDrilldownDialog
-                open={drilldownOpen}
-                onClose={() => setDrilldownOpen(false)}
+                open={!!drilldown}
+                onClose={() => setDrilldown(null)}
                 title={drilldown?.title ?? "Branch Records"}
                 subtitle={drilldown ? `Filtered by ${drilldown.label}` : undefined}
                 branches={drilldownBranches}

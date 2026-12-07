@@ -15,7 +15,6 @@ export type GaugeChartProps = {
     suffix?: string;
     height?: number;
     engine?: ChartEngine;
-    // onClick removed - charts should not have drill-down functionality
 };
 
 export default function GaugeChart({
@@ -28,6 +27,8 @@ export default function GaugeChart({
     const am5Ref = useRef<HTMLDivElement>(null);
     const safeValue = Math.max(0, Math.min(value, max));
     const roundedValue = Math.round(safeValue * 10) / 10;
+    const gaugeColor = safeValue >= 70 ? "#2e7d32" : safeValue >= 40 ? "#f9a825" : "#d32f2f";
+    const labelText = suffix ? suffix.replace(/^%?\s*/, "") : "Active Share";
     // ----------------- AmCharts 5 Build -----------------
     useLayoutEffect(() => {
         if (!am5Ref.current || engine !== "amcharts") return;
@@ -57,31 +58,25 @@ export default function GaugeChart({
         chart.radarContainer.children.push( am5.Label.new(root, { text: `${roundedValue}${suffix}`, centerX: am5.p50, centerY: am5.p50, y: 60, fontSize: 22, fontWeight: "700" }) );
         return () => root.dispose();
     }, [safeValue, max, suffix, engine, roundedValue]);
-    // ----------------- Recharts Data -----------------
-    const rechartsData = useMemo(() => {
-        const activeColor = safeValue >= 70 ? "#2e7d32" : safeValue >= 40 ? "#f9a825" : "#d32f2f";
-        return [
-            { name: "Active", value: safeValue, color: activeColor },
-            { name: "Remaining", value: Math.max(0, max - safeValue), color: "#e2e8f0" }
-        ];
-    }, [safeValue, max]);
-    // ----------------- ApexCharts Options -----------------
-    const apexOptions = useMemo<ApexCharts.ApexOptions>(() => {
-        const gaugeColor = safeValue >= 70 ? "#2e7d32" : safeValue >= 40 ? "#f9a825" : "#d32f2f";
-        return {
-            chart: { type: "radialBar", offsetY: -10, sparkline: { enabled: true } },
-            plotOptions: {
-                radialBar: { startAngle: -120, endAngle: 120, track: { background: "#f1f5f9", strokeWidth: "90%", margin: 5 },
-                    dataLabels: {
-                        name: { show: true, fontSize: "14px", color: "#64748b", offsetY: 20 },
-                        value: { offsetY: -20, fontSize: "26px", fontWeight: "800", color: "#0f172a", formatter: () => `${roundedValue}%` }
-                    }
+    const rechartsData = useMemo(() => [
+        { name: "Active", value: safeValue, color: gaugeColor },
+        { name: "Remaining", value: Math.max(0, max - safeValue), color: "#e2e8f0" }
+    ], [safeValue, max, gaugeColor]);
+
+    const apexOptions = useMemo<ApexCharts.ApexOptions>(() => ({
+        chart: { type: "radialBar", offsetY: -10, sparkline: { enabled: true } },
+        plotOptions: {
+            radialBar: {
+                startAngle: -120, endAngle: 120, track: { background: "#f1f5f9", strokeWidth: "90%", margin: 5 },
+                dataLabels: {
+                    name: { show: true, fontSize: "14px", color: "#64748b", offsetY: 20 },
+                    value: { offsetY: -20, fontSize: "26px", fontWeight: "800", color: "#0f172a", formatter: () => `${roundedValue}%` }
                 }
-            },
-            colors: [gaugeColor],
-            labels: [suffix ? suffix.replace(/^%?\s*/, "") : "Active Share"]
-        };
-    }, [safeValue, roundedValue, suffix]);
+            }
+        },
+        colors: [gaugeColor],
+        labels: [labelText]
+    }), [gaugeColor, roundedValue, labelText]);
 
     return (
         <Box sx={{ width: "100%", height, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", position: "relative", cursor: "default" }} >

@@ -38,19 +38,13 @@ export default function Drawer({
                 paper: { sx: { width, minWidth: { xs: "100%", md: 560 }, display: "flex", flexDirection: "column", boxShadow: "-4px 0 24px rgba(0, 0, 0, 0.15)" } }
             }}
         >
-            <Box sx={{ width: "100%", bgcolor: "#0f172a", color: "#fff", flexShrink: 0, boxSizing: "border-box" }}>
-                {title}
-            </Box>
+            <Box sx={{ width: "100%", bgcolor: "#0f172a", color: "#fff", flexShrink: 0, boxSizing: "border-box" }}>{title}</Box>
             <Divider />
-            <Box sx={{ px: 3, pt: 3, pb: 0, flex: 1, minHeight: 0, overflowY: "auto" }}>
-                {children}
-            </Box>
+            <Box sx={{ px: 3, pt: 3, pb: 0, flex: 1, minHeight: 0, overflowY: "auto" }}>{children}</Box>
             {footer && (
                 <>
                     <Divider />
-                    <Box sx={{ p: 2, display: "flex", justifyContent: "flex-end", gap: 1.5, bgcolor: "#fff" }}>
-                        {footer}
-                    </Box>
+                    <Box sx={{ p: 2, display: "flex", justifyContent: "flex-end", gap: 1.5, bgcolor: "#fff" }}>{footer}</Box>
                 </>
             )}
         </MuiDrawer>

@@ -13,22 +13,8 @@ interface TextFieldProps {
     size?: "small" | "medium";
 }
 
-function TextField({ label, name, value, type, onChange, onBlur, error = false, helperText, size = "small" }: TextFieldProps) {
+export default function TextField({ label, name, value, type, onChange, onBlur, error = false, helperText, size = "small" }: TextFieldProps) {
     return (
-        <MuiTextField
-            fullWidth
-            margin="dense"
-            label={label}
-            name={name}
-            type={type}
-            value={value}
-            onChange={onChange}
-            onBlur={onBlur}
-            error={error}
-            helperText={helperText}
-            size={size}
-        />
+        <MuiTextField fullWidth margin="dense" label={label} name={name} type={type} value={value} onChange={onChange} onBlur={onBlur} error={error} helperText={helperText} size={size} />
     );
 }
-
-export default TextField;

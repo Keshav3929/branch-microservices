@@ -9,7 +9,10 @@ import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
 import org.springframework.context.annotation.Import;
 
-@EnableJpaAuditing(modifyOnCreate = false)
+@EnableJpaAuditing(
+        modifyOnCreate = false,
+        dateTimeProviderRef = "auditingDateTimeProvider"
+)
 @EnableCaching
 @EnableFeignClients
 @EnableAsync

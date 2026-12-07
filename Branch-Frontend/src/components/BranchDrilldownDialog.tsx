@@ -4,15 +4,14 @@ import {
     Box, Typography, Chip, Stack, IconButton
 } from "@mui/material";
 import {
-    Close as CloseIcon, FileDownload as FileDownloadIcon,
-    CheckCircle as CheckCircleIcon, Cancel as CancelIcon
+    Close as CloseIcon, FileDownload as FileDownloadIcon
 } from "@mui/icons-material";
 import type { MRT_ColumnDef, MRT_Row } from "material-react-table";
-import DataTable, { type ServerSideProps } from "./Table";
+import DataTable, { StatusPill, type ServerSideProps } from "./Table";
 import BranchHistoryDialog from "../app/pages/branch-history";
 import { getUserName } from "../app/branchApi";
 import type { DropdownOptions, UserOption } from "../app/branchApi";
-import { exportBranchExcel } from "../app/branchUtils";
+import { branchBodyProps, branchHeadProps, exportBranchExcel } from "../app/branchUtils";
 import type { Branch } from "../types/BranchSchema";
 
 export type BranchDrilldownDialogProps = {
@@ -26,16 +25,6 @@ export type BranchDrilldownDialogProps = {
     loading?: boolean;
     serverSide: ServerSideProps;
 };
-
-const headProps = { sx: { backgroundColor: "#17324d", color: "#fff", textAlign: "center", "& .Mui-TableHeadCell-Content": { justifyContent: "center" }, "& .MuiTableSortLabel-root, & .MuiTableSortLabel-icon": { color: "#fff !important" } } };
-const bodyProps = { sx: { textAlign: "center", whiteSpace: "normal", wordBreak: "break-word" } };
-
-const StatusPill = ({ active }: { active: boolean }) => (
-    <span className={`status-pill ${active ? "active" : "inactive"}`}>
-        {active ? <CheckCircleIcon sx={{ fontSize: 16 }} /> : <CancelIcon sx={{ fontSize: 16 }} />}
-        {active ? "Active" : "Inactive"}
-    </span>
-);
 
 export default function BranchDrilldownDialog({
     open,
@@ -100,8 +89,8 @@ export default function BranchDrilldownDialog({
     ].map(column => ({
         ...column,
         enableSorting: column.enableSorting ?? false,
-        muiTableHeadCellProps: headProps,
-        muiTableBodyCellProps: bodyProps
+        muiTableHeadCellProps: branchHeadProps,
+        muiTableBodyCellProps: branchBodyProps
     })), [optionsData, users]);
 
     // Download filtered branches using exact Branch download format

@@ -1,9 +1,17 @@
 import { useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Box, Tooltip, Typography } from "@mui/material";
+import { Cancel as CancelIcon, CheckCircle as CheckCircleIcon } from "@mui/icons-material";
 import { MaterialReactTable, useMaterialReactTable } from "material-react-table";
 import type { OnChangeFn } from "@tanstack/react-table";
 import type { MRT_ColumnDef, MRT_PaginationState, MRT_SortingState, MRT_TableOptions } from "material-react-table";
+
+export const StatusPill = ({ active }: { active: boolean }) => (
+    <span className={`status-pill ${active ? "active" : "inactive"}`}>
+        {active ? <CheckCircleIcon sx={{ fontSize: 16 }} /> : <CancelIcon sx={{ fontSize: 16 }} />}
+        {active ? "Active" : "Inactive"}
+    </span>
+);
 
 export interface ServerSideProps {
     rowCount: number;

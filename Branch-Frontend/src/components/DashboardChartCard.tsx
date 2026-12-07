@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo } from "react";
 import type { ReactNode } from "react";
 import {
     Box, Paper, Typography, ToggleButtonGroup, ToggleButton,
@@ -42,15 +42,12 @@ export default function DashboardChartCard({
     const [orderBy, setOrderBy] = useState<string>(tableColumns[0]?.key ?? "category");
     const [order, setOrder] = useState<SortOrder>("asc");
     const [dialogOpen, setDialogOpen] = useState(false);
+    const [prevTableData, setPrevTableData] = useState(tableData);
 
-    // Reset pagination to first page when table data changes
-    const prevTableDataRef = useRef<TableBreakdownRow[]>(tableData);
-    useEffect(() => {
-        if (prevTableDataRef.current !== tableData) {
-            setPage(0);
-            prevTableDataRef.current = tableData;
-        }
-    }, [tableData]);
+    if (prevTableData !== tableData) {
+        setPrevTableData(tableData);
+        setPage(0);
+    }
 
     const handleSort = (columnKey: string) => {
         const isAsc = orderBy === columnKey && order === "asc";
@@ -145,47 +142,44 @@ export default function DashboardChartCard({
         </Box>
     );
 
+    const modeToggle = (
+        <ToggleButtonGroup size="small" exclusive value={mode} onChange={(_, nextMode: ChartDisplayMode | null) => { if (nextMode) setMode(nextMode); }} sx={{ height: 32, "& .MuiToggleButton-root": { px: 1.25, py: 0.25, fontSize: "0.75rem", fontWeight: 600, textTransform: "none" }, "& .Mui-selected": { bgcolor: "#17324d !important", color: "#ffffff !important" } }}>
+            <ToggleButton value="graph"><BarChartIcon sx={{ fontSize: 16, mr: 0.5 }} /> Graph</ToggleButton>
+            <ToggleButton value="table"><TableChartIcon sx={{ fontSize: 16, mr: 0.5 }} /> Table</ToggleButton>
+        </ToggleButtonGroup>
+    );
+
     return (
         <>
-            <Paper variant="outlined" sx={{ p: 2, borderRadius: 3, borderColor: "divider", bgcolor: "#ffffff", boxShadow: "0 1px 4px rgba(0,0,0,0.04)", transition: "box-shadow 0.2s ease, transform 0.2s ease", display: "flex", flexDirection: "column", minWidth: 0, "&:hover": { boxShadow: "0 6px 18px rgba(0,0,0,0.07)" }}} >
-                {/* Header Controls */}
-                <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1, mb: 1.5, pb: 1, borderBottom: "1px solid #f1f5f9" }} >
-                    <Stack direction="row" spacing={1} alignItems="center">
-                        <ToggleButtonGroup size="small" exclusive value={mode} onChange={(_, nextMode: ChartDisplayMode | null) => { if (nextMode) setMode(nextMode); }} sx={{ height: 32, "& .MuiToggleButton-root": { px: 1.25, py: 0.25, fontSize: "0.75rem", fontWeight: 600, textTransform: "none" }, "& .Mui-selected": { bgcolor: "#17324d !important", color: "#ffffff !important" } }} >
-                            <ToggleButton value="graph"> <BarChartIcon sx={{ fontSize: 16, mr: 0.5 }} /> Graph </ToggleButton>
-                            <ToggleButton value="table"> <TableChartIcon sx={{ fontSize: 16, mr: 0.5 }} /> Table </ToggleButton>
-                        </ToggleButtonGroup>
-                    </Stack>
+            <Paper variant="outlined" sx={{ p: 2, borderRadius: 3, borderColor: "divider", bgcolor: "#ffffff", boxShadow: "0 1px 4px rgba(0,0,0,0.04)", transition: "box-shadow 0.2s ease, transform 0.2s ease", display: "flex", flexDirection: "column", minWidth: 0, "&:hover": { boxShadow: "0 6px 18px rgba(0,0,0,0.07)" } }}>
+                <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1, mb: 1.5, pb: 1, borderBottom: "1px solid #f1f5f9" }}>
+                    <Stack direction="row" spacing={1} alignItems="center">{modeToggle}</Stack>
                     <Box sx={{ flex: 1, textAlign: { xs: "left", sm: "center" }, minWidth: 160 }}>
-                        <Typography variant="subtitle1" sx={{ fontWeight: 700, color: "text.primary", lineHeight: 1.2 }}> {title} </Typography>
-                        {subtitle && ( <Typography variant="caption" sx={{ color: "text.secondary", fontSize: "0.75rem" }}> {subtitle} </Typography> )}
+                        <Typography variant="subtitle1" sx={{ fontWeight: 700, color: "text.primary", lineHeight: 1.2 }}>{title}</Typography>
+                        {subtitle && <Typography variant="caption" sx={{ color: "text.secondary", fontSize: "0.75rem" }}>{subtitle}</Typography>}
                     </Box>
                     <Stack direction="row" spacing={0.5} alignItems="center">
                         <Tooltip title="Expand to Dialog">
-                            <IconButton size="small" onClick={() => setDialogOpen(true)} sx={{ color: "text.secondary", "&:hover": { color: "primary.main" } }} > <OpenInFullIcon sx={{ fontSize: 18 }} /> </IconButton>
+                            <IconButton size="small" onClick={() => setDialogOpen(true)} sx={{ color: "text.secondary", "&:hover": { color: "primary.main" } }}><OpenInFullIcon sx={{ fontSize: 18 }} /></IconButton>
                         </Tooltip>
                     </Stack>
                 </Box>
-                {/* Content View */}
-                <Box sx={{ width: "100%", minHeight: height }}> {mode === "graph" ? children : renderTable(false)} </Box>
+                <Box sx={{ width: "100%", minHeight: height }}>{mode === "graph" ? children : renderTable(false)}</Box>
             </Paper>
-            {/* Fullscreen / Enlarged Dialog */}
-            <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: 3, p: 1 } }} >
+            <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: 3, p: 1 } }}>
                 <DialogTitle sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", pb: 1 }}>
                     <Stack direction="row" spacing={1.5} alignItems="center">
-                        <ToggleButtonGroup size="small" exclusive value={mode} onChange={(_, nextMode: ChartDisplayMode | null) => { if (nextMode) setMode(nextMode); }} sx={{ height: 32, "& .Mui-selected": { bgcolor: "#17324d !important", color: "#ffffff !important" } }} >
-                            <ToggleButton value="graph"> <BarChartIcon sx={{ fontSize: 16, mr: 0.5 }} /> Graph </ToggleButton>
-                            <ToggleButton value="table"> <TableChartIcon sx={{ fontSize: 16, mr: 0.5 }} /> Table </ToggleButton>
-                        </ToggleButtonGroup>
+                        {modeToggle}
                         <Box>
-                            <Typography variant="h6" fontWeight={700}>{title}</Typography> {subtitle && <Typography variant="caption" color="text.secondary">{subtitle}</Typography>}
+                            <Typography variant="h6" fontWeight={700}>{title}</Typography>
+                            {subtitle && <Typography variant="caption" color="text.secondary">{subtitle}</Typography>}
                         </Box>
                     </Stack>
-                    <IconButton onClick={() => setDialogOpen(false)}> <CloseIcon /> </IconButton>
+                    <IconButton onClick={() => setDialogOpen(false)}><CloseIcon /></IconButton>
                 </DialogTitle>
-                <DialogContent dividers sx={{ minHeight: 460 }}> {mode === "graph" ? children : renderTable(true)} </DialogContent>
+                <DialogContent dividers sx={{ minHeight: 460 }}>{mode === "graph" ? children : renderTable(true)}</DialogContent>
                 <DialogActions sx={{ px: 2, py: 1 }}>
-                    <Button variant="outlined" onClick={() => setDialogOpen(false)} startIcon={<CloseFullscreenIcon />}> Close </Button>
+                    <Button variant="outlined" onClick={() => setDialogOpen(false)} startIcon={<CloseFullscreenIcon />}>Close</Button>
                 </DialogActions>
             </Dialog>
         </>

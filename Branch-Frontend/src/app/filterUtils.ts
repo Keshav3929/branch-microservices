@@ -1,98 +1,112 @@
 import dayjs, { type Dayjs } from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
+import type { DropdownOptions } from "./branchApi";
 
 dayjs.extend(customParseFormat);
 
 export const DATE_FMT = "DD-MM-YYYY";
 
-export const today = () => dayjs().startOf("day");
+export function today(): Dayjs { return dayjs().startOf("day"); }
 
-export const parseDate = (v: string): Dayjs | null => {
-    const d = dayjs(v, DATE_FMT, true);
-    return v && d.isValid() ? d.startOf("day") : null;
-};
+export function parseDate(value: string): Dayjs | null {
+  const parsed = dayjs(value, DATE_FMT, true);
+  return value && parsed.isValid() ? parsed.startOf("day") : null;
+}
 
-export const formatDate = (d: Dayjs) => d.format(DATE_FMT);
+export function formatDate(date: Dayjs): string { return date.format(DATE_FMT); }
 
 export const pickerErrors: Record<string, string> = {
-    invalidDate: "Enter a valid date in DD-MM-YYYY format",
-    maxDate: "Future dates are not allowed",
-    minDate: "To date cannot be before From date",
+  invalidDate: "Enter a valid date in DD-MM-YYYY format",
+  maxDate: "Future dates are not allowed",
+  minDate: "To date cannot be before From date",
 };
 
-export const dateKeyDown = (event: React.KeyboardEvent) => {
-    if (event.ctrlKey || event.metaKey || event.altKey ||
-        ["Backspace", "Delete", "Tab", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "Enter"].includes(event.key)) return;
-    if (!/^[0-9/-]$/.test(event.key)) event.preventDefault();
-};
+export function dateKeyDown(event: React.KeyboardEvent) {
+  if (event.ctrlKey || event.metaKey || event.altKey || ["Backspace", "Delete", "Tab", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "Enter"].includes(event.key)) return;
+  if (!/^[0-9/-]$/.test(event.key)) event.preventDefault();
+}
 
 export const popperSx = {
-    "& .MuiDateCalendar-root": { height: "auto", paddingBottom: 0 },
-    "& .MuiPickersLayout-contentWrapper": { paddingBottom: 0 },
-    "& .MuiPickersLayout-actionBar": { paddingTop: 0, paddingBottom: "2px", minHeight: "auto", marginTop: "-18px" }
+  "& .MuiDateCalendar-root": { height: "auto", paddingBottom: 0 },
+  "& .MuiPickersLayout-contentWrapper": { paddingBottom: 0 },
+  "& .MuiPickersLayout-actionBar": { paddingTop: 0, paddingBottom: "2px", minHeight: "auto", marginTop: "-18px" },
 };
 
 export type DateKey = "createdDateFrom" | "createdDateTo";
 
-export const validateDateRange = (
-    field: DateKey,
-    date: Dayjs | null,
-    dates: Record<DateKey, Dayjs | null>
-): string => {
-    if (!date) return "";
-    if (!date.isValid()) return pickerErrors.invalidDate;
-    if (date.isAfter(today(), "day")) return pickerErrors.maxDate;
-    if (field === "createdDateFrom" && dates.createdDateTo && date.isAfter(dates.createdDateTo, "day"))
-        return "From date cannot be after To date";
-    if (field === "createdDateTo" && dates.createdDateFrom && date.isBefore(dates.createdDateFrom, "day"))
-        return pickerErrors.minDate;
-    return "";
-};
+export function validateDateRange(field: DateKey, date: Dayjs | null, dates: Record<DateKey, Dayjs | null>): string {
+  if (!date) return "";
+  if (!date.isValid()) return pickerErrors.invalidDate;
+  if (date.isAfter(today(), "day")) return pickerErrors.maxDate;
+  if (field === "createdDateFrom" && dates.createdDateTo && date.isAfter(dates.createdDateTo, "day")) return "From date cannot be after To date";
+  if (field === "createdDateTo" && dates.createdDateFrom && date.isBefore(dates.createdDateFrom, "day")) return pickerErrors.minDate;
+  return "";
+}
 
 export const DASHBOARD_QUICK_RANGES = [
-    ["today", "Today"],
-    ["7days", "7 Days"],
-    ["30days", "30 Days"],
-    ["thisMonth", "This Month"],
-    ["thisYear", "This Year"],
-    ["all", "All Time"]
+  ["today", "Today"], ["7days", "7 Days"], ["30days", "30 Days"],
+  ["thisMonth", "This Month"], ["thisYear", "This Year"], ["all", "All Time"],
 ] as const;
 
-export const getQuickRangeDates = (range: typeof DASHBOARD_QUICK_RANGES[number][0], now = dayjs()) => {
-    let from = "";
-    let to = formatDate(now);
-    if (range === "today") from = formatDate(now);
-    else if (range === "7days") from = formatDate(now.subtract(7, "day"));
-    else if (range === "30days") from = formatDate(now.subtract(30, "day"));
-    else if (range === "thisMonth") from = formatDate(now.startOf("month"));
-    else if (range === "thisYear") from = formatDate(now.startOf("year"));
-    else if (range === "all") { from = ""; to = ""; }
-    return { from, to };
-};
+export function getQuickRangeDates(range: (typeof DASHBOARD_QUICK_RANGES)[number][0], now = dayjs()): { from: string; to: string } {
+  if (range === "all") return { from: "", to: "" };
+  const fromMap = {
+    today: now,
+    "7days": now.subtract(7, "day"),
+    "30days": now.subtract(30, "day"),
+    thisMonth: now.startOf("month"),
+    thisYear: now.startOf("year"),
+  };
+  return { from: formatDate(fromMap[range]), to: formatDate(now) };
+}
 
-interface Option { id: number | string; name: string; }
+export function optId(option: { id: number | string } | string): string {
+  return typeof option === "string" ? option : String(option.id);
+}
 
-export const optId = (o: Option | string) => String(typeof o === "string" ? o : o.id);
+export function toIds(value: unknown): (string | number)[] {
+  const list = Array.isArray(value) ? value : value == null || value === "" ? [] : [value];
+  return list
+    .filter((v) => v != null && v !== "")
+    .map((v) => (typeof v === "object" ? (v as { id: number | string }).id : (v as string | number)));
+}
 
-export const toIds = (val: unknown): (string | number)[] =>
-    (Array.isArray(val) ? val : [val]).filter(v => v != null && v !== "")
-        .map(v => typeof v === "object" ? (v as Option).id : v as string | number);
-
-export const buildSelectOptions = (optionsData: {
-    organizations: { id: number; name: string }[];
-    branchTypes: string[];
-    regions: { id: number; name: string }[];
-    countries: { id: number; name: string }[];
-    states: { id: number; name: string }[];
-    cities: { id: number; name: string }[];
-    contactPersons: { id: number; name: string }[];
-    workingHours: { id: number; name: string }[];
-}) => [
+export function buildSelectOptions(optionsData: DropdownOptions) {
+  return [
     { key: "organizationId" as const, label: "Organization", options: optionsData.organizations },
     { key: "regionId" as const, label: "Region", options: optionsData.regions },
     { key: "countryId" as const, label: "Country", options: optionsData.countries },
     { key: "branchType" as const, label: "Branch Type", options: optionsData.branchTypes },
-    { key: "status" as const, label: "Status", options: ["Active", "Inactive"] as string[] }
-];
+    { key: "status" as const, label: "Status", options: ["Active", "Inactive"] as string[] },
+  ];
+}
 
-export const stringKeys = ["organizationId", "regionId", "countryId", "branchType", "status"] as const;
+export function createDateState(filters: { createdDateFrom: string; createdDateTo: string }) {
+  const fromDate = parseDate(filters.createdDateFrom);
+  const toDate = parseDate(filters.createdDateTo);
+  const dates: Record<DateKey, Dayjs | null> = { createdDateFrom: fromDate, createdDateTo: toDate };
+  return { fromDate, toDate, dates };
+}
+
+export function makeUpdateDate(
+  updateFilters: (patch: Partial<{ createdDateFrom: string; createdDateTo: string }>) => void,
+  setError: (field: DateKey, message: string) => void,
+  dates: Record<DateKey, Dayjs | null>
+) {
+  return (field: DateKey, date: Dayjs | null) => {
+    const error = validateDateRange(field, date, dates);
+    if (error) return setError(field, error);
+    updateFilters({ [field]: date ? formatDate(date.startOf("day")) : "" });
+    setError(field, "");
+  };
+}
+
+export function makeValidateTypedDate(
+  setError: (field: DateKey, message: string) => void,
+  dates: Record<DateKey, Dayjs | null>
+) {
+  return (field: DateKey, value: string) => {
+    if ((value.match(/\//g) || []).length > 2) return setError(field, "A date cannot contain more than 2 slashes");
+    setError(field, value ? validateDateRange(field, parseDate(value), dates) : "");
+  };
+}
