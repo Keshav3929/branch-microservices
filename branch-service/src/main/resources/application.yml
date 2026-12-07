@@ -27,7 +27,7 @@ app:
 eureka:
   client:
     service-url:
-      defaultZone: https://eureka-server-30rj.onrender.com/
+      defaultZone: https://eureka-server-30rj.onrender.com
     register-with-eureka: true
     fetch-registry: true
   instance:
