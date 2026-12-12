@@ -1,6 +1,5 @@
 import axios, { isAxiosError } from "axios";
 import type { Branch } from "../types/BranchSchema";
-import { mandatoryHeaders } from "./branchUtils";
 
 axios.defaults.baseURL = "https://api-gateway-dhyr.onrender.com";
 axios.defaults.paramsSerializer = { indexes: null };
@@ -48,6 +47,11 @@ export interface BranchNotification {
   seen: boolean;
   createdAt: string;
 }
+
+export const mandatoryHeaders = new Set([
+  "Branch Code", "Branch Name", "Organization", "Branch Type",
+  "Region", "Country", "State", "City", "Address Line 1", "Status",
+]);
 
 export interface PageResult<T> { content: T[]; totalElements: number; totalPages: number; number: number; }
 

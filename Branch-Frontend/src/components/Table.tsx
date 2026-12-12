@@ -7,8 +7,11 @@ import type { OnChangeFn } from "@tanstack/react-table";
 import type { MRT_ColumnDef, MRT_PaginationState, MRT_SortingState, MRT_TableOptions } from "material-react-table";
 
 export const StatusPill = ({ active }: { active: boolean }) => (
-    <span className={`status-pill ${active ? "active" : "inactive"}`}>
-        {active ? <CheckCircleIcon sx={{ fontSize: 16 }} /> : <CancelIcon sx={{ fontSize: 16 }} />}
+    <span
+        className={`status-pill ${active ? "active" : "inactive"}`}
+        style={{ backgroundColor: active ? "#16a34a" : "#dc2626", color: "#fff" }}
+    >
+        {active ? <CheckCircleIcon sx={{ fontSize: 14 }} /> : <CancelIcon sx={{ fontSize: 14 }} />}
         {active ? "Active" : "Inactive"}
     </span>
 );

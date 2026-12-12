@@ -14,7 +14,6 @@ import org.springframework.stereotype.Service;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.List;
-import java.util.Locale;
 
 @Service
 public class ExcelService {
@@ -27,39 +26,47 @@ public class ExcelService {
             "Services", "Status*", "Branch Logo", "Supporting Documents", "Remarks"
     );
 
-    public byte[] generateTemplate(ExcelTemplateRequestDto request)
-            throws IOException {
+    private static final String[] BRANCH_DEMO = {
+            "BR0030", "Delhi Central Branch", "Delhi 17",
+            "Organization 1", "Hospital", "North", "India", "Delhi",
+            "Delhi", "Connaught Place", "110001", "12 Parliament Street",
+            "Near Metro Station", "28.6328", "77.2197", "Rahul Sharma",
+            "9876543210", "0114567890", "rahul.sharma@example.com",
+            "Monday,Tuesday,Wednesday,Thursday,Friday", "Morning Shift",
+            "HR", "Emergency", "Active", "", "", "Test branch - Organization 1, North, India, Delhi"
+    };
 
-        String sheetName;
-        List<String> headers;
-
-        if (request.templateType().trim().toUpperCase(Locale.ROOT).equals("BRANCH")) {
-            sheetName = "Branch Template";
-            headers = BRANCH_HEADERS;
-        } else {
+    public byte[] generateTemplate(ExcelTemplateRequestDto request) throws IOException {
+        if (!request.templateType().trim().equalsIgnoreCase("BRANCH"))
             throw new IllegalArgumentException("Unsupported Excel template type: " + request.templateType());
-        }
 
+        String sheetName = "Branch Template";
         WorkbookUtil.validateSheetName(sheetName);
 
         try (Workbook workbook = new XSSFWorkbook();
              ByteArrayOutputStream output = new ByteArrayOutputStream()) {
 
             Sheet sheet = workbook.createSheet(sheetName);
-            Row headerRow = sheet.createRow(0);
+            Row headerRow = sheet.createRow(1);
+            Row demoRow = sheet.createRow(2);
 
             CellStyle style = workbook.createCellStyle();
             Font font = workbook.createFont();
             font.setBold(true);
             style.setFont(font);
 
-            for (int i = 0; i < headers.size(); i++) {
+            for (int i = 0; i < BRANCH_HEADERS.size(); i++) {
                 Cell cell = headerRow.createCell(i);
-                cell.setCellValue(headers.get(i));
+                cell.setCellValue(BRANCH_HEADERS.get(i));
                 cell.setCellStyle(style);
+
+                if (i < BRANCH_DEMO.length && !BRANCH_DEMO[i].isEmpty())
+                    demoRow.createCell(i).setCellValue(BRANCH_DEMO[i]);
+
                 sheet.setColumnWidth(i, 20 * 256);
             }
-            sheet.createFreezePane(0, 1);
+
+            sheet.createFreezePane(0, 2);
             workbook.write(output);
             return output.toByteArray();
         }

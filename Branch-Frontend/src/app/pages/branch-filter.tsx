@@ -75,8 +75,8 @@ export default function SearchForm({
 
   return (
     <Box sx={{ minWidth: 0 }}>
-      <Paper elevation={0} sx={{ p: { xs: 1.5, sm: 2.5 }, mb: 1, borderRadius: 3, border: "1px solid", borderColor: "divider" }}>
-        <Stack direction="row" alignItems="center" spacing={1.5} sx={{ mb: 2 }}>
+     <Paper elevation={0} sx={{ p: { xs: 1, sm: 1.5 }, mb: 1, borderRadius: 2.5, border: "1px solid", borderColor: "divider" }}>
+       <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
           <Box sx={{ width: 42, height: 42, borderRadius: 2, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: "primary.main", color: "primary.contrastText" }}><TuneIcon /></Box>
           <Box>
             <Typography variant="h6" sx={{ fontWeight: 700 }}>Search Filters</Typography>
@@ -85,8 +85,8 @@ export default function SearchForm({
         </Stack>
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "minmax(0, 1fr) minmax(0, 1fr)" }, gap: 2, alignItems: "stretch", minWidth: 0 }}>
           <Card variant="outlined" sx={{ borderRadius: 3, borderColor: "divider", minWidth: 0 }}>
-            <CardContent sx={{ p: { xs: 1.5, sm: 2.5 }, "&:last-child": { pb: 2.5 } }}>
-              <Box sx={{ mb: 2 }}>
+          <CardContent sx={{ p: { xs: 1, sm: 1.5 }, "&:last-child": { pb: 1.5 } }}>
+             <Box sx={{ mb: 1 }}>
                 <MultiSelectAutoComplete
                   label="Search Branch Code / Name" placeholder="Type branch code or select branch name..."
                   options={[]} value={draftSearch} disableSuggestions inputValue={draftSearch}
@@ -102,14 +102,14 @@ export default function SearchForm({
                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); onSearchSubmit(); (e.target as HTMLElement).blur(); } }}
                 />
               </Box>
-              <Box sx={{ ...gridStyle, mb: 2.5 }}>
+              <Box sx={{ ...gridStyle, mb: 1.5 }}>
                 <LocalizationProvider dateAdapter={AdapterDayjs}>
                   {datePicker("createdDateFrom", "Created Date From")}
                   {datePicker("createdDateTo", "Created Date To")}
                 </LocalizationProvider>
               </Box>
               <Collapse in={showMoreFilters}>
-                <Box sx={{ ...gridStyle, mb: 2.5 }}>
+                <Box sx={{ ...gridStyle, mb: 1.5 }}>
                   {buildSelectOptions(optionsData).map(({ key, label, options }) => {
                     const selected = (filters[key] as (string | number)[]).map(String);
                     return (

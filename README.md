@@ -6,9 +6,9 @@ Branch Master provides a centralized platform to manage organizational branches,
 
 ## Live Application
 
-**Frontend:** https://branch-frontend-k43l.onrender.com/
+**Frontend:** https://branch-frontend-b7zc.onrender.com
 
-**Backend API Gateway:** https://api-gateway-y4zq.onrender.com/
+**Backend API Gateway:** https://api-gateway-dhyr.onrender.com
 
 **GitHub Repository:** https://github.com/Keshav3929/branch-microservices
 
@@ -121,8 +121,8 @@ The application frontend and API Gateway are deployed on Render.
 
 | Component | Deployment URL |
 |---|---|
-| Frontend | https://branch-frontend-k43l.onrender.com/ |
-| API Gateway | https://api-gateway-y4zq.onrender.com/ |
+| Frontend | https://branch-frontend-b7zc.onrender.com |
+| API Gateway | https://api-gateway-dhyr.onrender.com |
 
 Backend microservices use centralized configuration and service discovery as part of the application architecture.
 

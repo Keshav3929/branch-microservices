@@ -1,5 +1,7 @@
+import dayjs from "dayjs";
+import { DATE_FMT } from "./filterUtils";
 import { utils, writeFile, type WorkBook } from "xlsx-js-style";
-import type { DropdownOptions, DropdownOption, UserOption } from "./branchApi";
+import type { DropdownOptions, DropdownOption, UserOption, BranchSearchRequest } from "./branchApi";
 import { getUserName } from "./branchApi";
 import type { Branch } from "../types/BranchSchema";
 
@@ -32,22 +34,21 @@ export function parseIdList(value: unknown): string[] {
     .filter(Boolean);
 }
 
-export function splitCsv(value: string | null | undefined): string[] {
-  return value ? value.split(",").filter(Boolean) : [];
-}
+export const splitCsv = (value: string | null | undefined) =>
+  value?.split(",").filter(Boolean) ?? [];
 
-export function joinCsv(value: unknown): string {
-  return (Array.isArray(value) ? value : value == null ? [] : [value]).map(String).join(",");
-}
+export const joinCsv = (value: unknown) =>
+  (Array.isArray(value) ? value : [value ?? ""]).map(String).join(",");
 
-export function pickId(value: unknown): number | null {
-  return value && typeof value === "object" && !Array.isArray(value) && "id" in value ? Number(value.id) : null;
-}
+export const pickId = (value: unknown) =>
+  value && typeof value === "object" && !Array.isArray(value) && "id" in value ? Number(value.id) : null;
 
-export function nameOf(options: { id: number | string; name: string }[], id: number | string | null | undefined): string {
-  if (id == null) return NA;
-  return options.find((o) => String(o.id) === String(id))?.name ?? String(id);
-}
+export const nameOf = (
+  options: { id: number | string; name: string }[],
+  id: number | string | null | undefined
+) => id == null
+    ? NA
+    : options.find(option => String(option.id) === String(id))?.name ?? String(id);
 
 export function toPayload<T extends Record<string, unknown>>(form: T) {
   return {
@@ -64,14 +65,14 @@ export function toPayload<T extends Record<string, unknown>>(form: T) {
   };
 }
 
-function toJsonList(value: unknown): string | null {
-  const list = parseIdList(value);
-  return list.length ? JSON.stringify(list) : null;
-}
+const toJsonList = (value: unknown) => {
+  const ids = parseIdList(value);
+  return ids.length ? JSON.stringify(ids) : null;
+};
 
 export const initialForm = {
-  branchCode: "", branchName: "", communicationName: "", branchType: "", organizationId: null as number | null, 
-  regionId: null as number | null, countryId: null as number | null,stateId: null as number | null, cityId: null as number | null,
+  branchCode: "", branchName: "", communicationName: "", branchType: "", organizationId: null as number | null,
+  regionId: null as number | null, countryId: null as number | null, stateId: null as number | null, cityId: null as number | null,
   area: "", zipCode: "", address1: "", address2: "", latitude: "", longitude: "", contactPerson: "",
   mobile: "", telephone: "", email: "", workingDays: "", workingHoursId: "", departmentIds: "", serviceIds: "",
   status: true, branchLogo: "", documentPath: "", remarks: "",
@@ -147,17 +148,15 @@ export interface OptionFields {
   [key: string]: DropdownOption[] | undefined;
 }
 
-export function getOptionFields(options: DropdownOptions): OptionFields {
-  return {
-    organizationId: options.organizations,
-    regionId: options.regions,
-    countryId: options.countries,
-    stateId: options.states,
-    cityId: options.cities,
-    contactPerson: options.contactPersons,
-    workingHoursId: options.workingHours,
-  };
-}
+export const getOptionFields = (options: DropdownOptions): OptionFields => ({
+  organizationId: options.organizations,
+  regionId: options.regions,
+  countryId: options.countries,
+  stateId: options.states,
+  cityId: options.cities,
+  contactPerson: options.contactPersons,
+  workingHoursId: options.workingHours
+});
 
 export function excelValue(key: string, value: unknown, optionFields: OptionFields, users?: UserOption[]): string {
   if (value == null || value === "") return "";
@@ -172,22 +171,41 @@ export function excelValue(key: string, value: unknown, optionFields: OptionFiel
 export function formatBranchWorkbook(workbook: WorkBook) {
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
   if (!sheet) throw new Error("Excel sheet not found");
-  const headers = utils.sheet_to_json<string[]>(sheet, { header: 1 })[1] ?? utils.sheet_to_json<string[]>(sheet, { header: 1 })[0];
+
+  const rows = utils.sheet_to_json<string[]>(sheet, { header: 1 });
+  const headers = rows[1] ?? rows[0];
   if (!headers?.length) throw new Error("Template headers not found");
+
   headers.forEach((header, i) => {
     const mandatory = String(header).endsWith("*");
-    const labelAddress = utils.encode_cell({ r: 0, c: i });
-    const headerAddress = utils.encode_cell({ r: 1, c: i });
-    sheet[labelAddress] ??= { t: "s", v: mandatory ? "Mandatory" : "Optional" };
-    sheet[headerAddress] ??= { t: "s", v: String(header) };
-    sheet[labelAddress].v = mandatory ? "Mandatory" : "Optional";
-    sheet[labelAddress].s = { font: { bold: true, color: { rgb: mandatory ? "FFFF0000" : "FF008000" } }, alignment: { horizontal: "center" } };
-    sheet[headerAddress].s = { fill: { patternType: "solid", fgColor: { rgb: "FF0F172A" } }, font: { bold: true, color: { rgb: "FFFFFFFF" } }, alignment: { horizontal: "center", vertical: "center", wrapText: true } };
-    sheet["!cols"] ??= []; sheet["!cols"][i] = { wch: 20 };
+    const label = utils.encode_cell({ r: 0, c: i });
+    const cell = utils.encode_cell({ r: 1, c: i });
+
+    sheet[label] ??= { t: "s", v: "" };
+    sheet[cell] ??= { t: "s", v: String(header) };
+
+    sheet[label].v = mandatory ? "Mandatory" : "Optional";
+    sheet[label].s = {
+      font: { bold: true, color: { rgb: mandatory ? "FFFF0000" : "FF008000" } },
+      alignment: { horizontal: "center" }
+    };
+    sheet[cell].s = {
+      fill: { patternType: "solid", fgColor: { rgb: "FF0F172A" } },
+      font: { bold: true, color: { rgb: "FFFFFFFF" } },
+      alignment: { horizontal: "center", vertical: "center", wrapText: true }
+    };
+
+    sheet["!cols"] ??= [];
+    sheet["!cols"][i] = { wch: 20 };
   });
-  sheet["!ref"] = utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(1, utils.decode_range(sheet["!ref"] ?? "A1").e.r), c: headers.length - 1 } });
+
+  sheet["!ref"] = utils.encode_range({
+    s: { r: 0, c: 0 },
+    e: { r: Math.max(1, utils.decode_range(sheet["!ref"] ?? "A1").e.r), c: headers.length - 1 }
+  });
   sheet["!rows"] = [{ hpt: 22 }, { hpt: 32 }];
   sheet["!freeze"] = { xSplit: 0, ySplit: 2 };
+
   return workbook;
 }
 
@@ -209,3 +227,39 @@ export function exportBranchExcel(branches: Branch[], options: DropdownOptions, 
   const rows = branches.map((branch) => Object.fromEntries(viewCols.map(([label, key]) => [label, excelValue(key, branch[key as keyof Branch], optionFields, users)])));
   downloadExcel(rows, viewCols.map(([label]) => label), filename, sheetName);
 }
+
+export const createFilters = (status: string[] = ["Active"]): BranchFilters => ({
+  search: "",
+  branchType: [],
+  organizationId: [],
+  regionId: [],
+  countryId: [],
+  status,
+  createdDateFrom: dayjs().subtract(7, "day").format(DATE_FMT),
+  createdDateTo: dayjs().format(DATE_FMT)
+});
+
+export const same = (a: unknown, b: unknown) =>
+  JSON.stringify(a) === JSON.stringify(b);
+
+const getActualFilters = (f: BranchFilters) => ({
+  ...f,
+  search: f.search.trim(),
+  status: same([...f.status].sort(), ["Active"]) ? [] : [...f.status].sort()
+});
+
+export const sameActual = (a: BranchFilters, b: BranchFilters, dates = false) =>
+  same(
+    dates ? [getActualFilters(a), a.createdDateFrom, a.createdDateTo] : getActualFilters(a),
+    dates ? [getActualFilters(b), b.createdDateFrom, b.createdDateTo] : getActualFilters(b)
+  );
+
+export const buildSearchRequest = (filterObj: BranchFilters): BranchSearchRequest => ({
+  organizationId: filterObj.organizationId.length ? filterObj.organizationId : undefined,
+  regionId: filterObj.regionId.length ? filterObj.regionId : undefined,
+  countryId: filterObj.countryId.length ? filterObj.countryId : undefined,
+  branchType: filterObj.branchType.length ? filterObj.branchType : undefined,
+  status: filterObj.status.length === 1 ? filterObj.status[0] === "Active" : undefined,
+  createdDateFrom: filterObj.createdDateFrom || undefined,
+  createdDateTo: filterObj.createdDateTo || undefined
+});

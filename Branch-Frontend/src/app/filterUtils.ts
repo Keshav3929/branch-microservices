@@ -110,3 +110,22 @@ export function makeValidateTypedDate(
     setError(field, value ? validateDateRange(field, parseDate(value), dates) : "");
   };
 }
+
+export const getTrendDateRange = (period: string): { from: string; to: string } | null => {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(period)) return { from: formatDate(dayjs(period)), to: formatDate(dayjs(period)) };
+  if (/^\d{4}-\d{2}$/.test(period)) {
+    const month = dayjs(`${period}-01`);
+    return { from: formatDate(month.startOf("month")), to: formatDate(month.endOf("month")) };
+  }
+  if (/^\d{4}$/.test(period)) {
+    const year = dayjs(`${period}-01-01`);
+    return { from: formatDate(year.startOf("year")), to: formatDate(year.endOf("year")) };
+  }
+  const weeklyMatch = /^(\d{4})-W(\d{2})$/.exec(period);
+  if (weeklyMatch) {
+    const fourthJanuary = dayjs(`${Number(weeklyMatch[1])}-01-04`);
+    const weekStart = fourthJanuary.subtract((fourthJanuary.day() + 6) % 7, "day").add(Number(weeklyMatch[2]) - 1, "week");
+    return { from: formatDate(weekStart), to: formatDate(weekStart.add(6, "day")) };
+  }
+  return null;
+};
