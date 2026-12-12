@@ -87,14 +87,14 @@ export const getCounts = (params: Pick<BranchSearchRequest, "createdDateFrom" | 
 
 export const getBranchHistory = (id: number) => unwrap(axios.get(`branch/history/${id}`));
 export const deleteBranch = (id: number) => unwrap(axios.delete(`branch/delete/${id}`));
-export const getBranchTemplate = () => unwrap(axios.post<Blob>("common/excel/template", { templateType: "BRANCH" }, { responseType: "blob" }));
+export const getBranchTemplate = () => unwrap(axios.post<Blob>("branch/excel/template", { templateType: "BRANCH" }, { responseType: "blob" }));
 
 export async function validateExcelFile(file: File) {
   const formData = new FormData();
   formData.append("file", file);
   formData.append("requireDataRows", "true");
   mandatoryHeaders.forEach((header) => formData.append("requiredHeaders", header));
-  return unwrap(axios.post("common/excel/validate-file", formData));
+  return unwrap(axios.post("branch/excel/validate-file", formData));
 }
 
 export const getNotifications = (page = 0, size = 5) =>
