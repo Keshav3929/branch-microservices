@@ -94,8 +94,12 @@ export default function SearchForm({
                   onMouseEnter={() => setShowClear(true)} onMouseLeave={() => setShowClear(false)}
                   endAdornment={
                     <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-                      <Tooltip title="Clear search"><IconButton size="small" onClick={handleClearSearch} sx={{ color: "#64748b", "&:hover": { color: "#d32f2f", bgcolor: "rgba(211, 47, 47, 0.08)" }, visibility: draftSearch && showClear ? "visible" : "hidden", opacity: draftSearch && showClear ? 1 : 0, pointerEvents: draftSearch && showClear ? "auto" : "none", transition: "opacity 0.15s, visibility 0.15s", minWidth: 32 }}><ClearIcon sx={{ fontSize: 20 }} /></IconButton></Tooltip>
-                      <Tooltip title="Search"><IconButton size="small" onClick={onSearchSubmit}><SearchIcon sx={{ color: "#fff", bgcolor: "#0f172a", width: 32, height: 32, borderRadius: "50%", p: 0.75 }} /></IconButton></Tooltip>
+                      <Tooltip title="Clear search"><IconButton size="small" onClick={handleClearSearch} 
+                      sx={{ color: "#64748b", "&:hover": { color: "#d32f2f", bgcolor: "rgba(211, 47, 47, 0.08)" }, visibility: draftSearch && showClear ? "visible" : "hidden", 
+                      opacity: draftSearch && showClear ? 1 : 0, pointerEvents: draftSearch && showClear ? "auto" : "none", transition: "opacity 0.15s, visibility 0.15s", minWidth: 32 }}>
+                        <ClearIcon sx={{ fontSize: 20 }} /></IconButton></Tooltip>
+                      <Tooltip title="Search"><IconButton size="small" onClick={onSearchSubmit}>
+                        <SearchIcon sx={{ color: "#fff", bgcolor: "#0f172a", width: 32, height: 32, borderRadius: "50%", p: 0.75 }} /></IconButton></Tooltip>
                     </Box>
                   }
                   onChange={(val) => { const text = val == null ? "" : Array.isArray(val) ? "" : typeof val === "object" ? (val as { name?: string }).name ?? "" : String(val); setDraftSearch(text); }}
@@ -132,7 +136,8 @@ export default function SearchForm({
 
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "minmax(0, 1.5fr) minmax(0, 1fr)" }, gap: 2, mt: 1, mb: 2 }}>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} justifyContent="center" alignItems={{ xs: "stretch", sm: "center" }}>
-          <Button variant="contained" startIcon={<SearchIcon />} onClick={() => onApply({ ...filters, search: draftSearch.trim() })} sx={{ bgcolor: "#17324d", "&:hover": { bgcolor: "#0f2032" } }}>Apply Filters</Button>
+          <Button variant="contained" startIcon={<SearchIcon />} onClick={() => onApply({ ...filters, search: draftSearch.trim() })} 
+          sx={{ bgcolor: "#17324d", "&:hover": { bgcolor: "#0f2032" } }}>Apply Filters</Button>
           <Button variant="contained" startIcon={<FilterListIcon />} onClick={() => setShowMoreFilters((prev) => !prev)}>{showMoreFilters ? "Less Filters" : "More Filters"}</Button>
           <Button variant="contained" color="warning" startIcon={<ResetIcon />} onClick={onReset}>Reset</Button>
         </Stack>

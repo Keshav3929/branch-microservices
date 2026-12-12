@@ -189,10 +189,7 @@ export default function BranchDashboard() {
   const handleTileClick = (type: "total" | "active" | "inactive") => {
     apply({
       search: "",
-      branchType: [],
-      organizationId: [],
-      regionId: [],
-      countryId: [],
+      branchType: [], organizationId: [], regionId: [], countryId: [],
       status: type === "total" ? [] : [type === "active" ? "Active" : "Inactive"],
       createdDateFrom: type === "total" ? "" : appliedFilters.createdDateFrom,
       createdDateTo: type === "total" ? "" : appliedFilters.createdDateTo
@@ -250,8 +247,7 @@ export default function BranchDashboard() {
   const total = analytics?.total || 1;
   const trendsTableData: TableBreakdownRow[] = useMemo(() =>
     (creationTrendsData?.trends ?? []).map(item => ({
-      category: item.period,
-      count: item.count
+      category: item.period, count: item.count
     })), [creationTrendsData]);
   const orgTableData: TableBreakdownRow[] = useMemo(() =>
     analytics?.branchesByOrganization?.map(item => ({
@@ -313,10 +309,13 @@ export default function BranchDashboard() {
 
       {failed && <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }}>Failed to load dashboard data. Please try again.</Alert>}
 
-      <DashboardStatTiles total={globalCounts.total} active={globalCounts.active} inactive={globalCounts.inactive} activeStatusFilter={activeTileStatus} onTileClick={handleTileClick} />
-      <DashboardFilterBar filters={filters} appliedFilters={appliedFilters} setFilters={setFilters} onApply={handleApplyFilters} onReset={handleResetFilters} optionsData={optionsData} />
+      <DashboardStatTiles total={globalCounts.total} active={globalCounts.active} inactive={globalCounts.inactive}
+        activeStatusFilter={activeTileStatus} onTileClick={handleTileClick} />
+      <DashboardFilterBar filters={filters} appliedFilters={appliedFilters} setFilters={setFilters}
+        onApply={handleApplyFilters} onReset={handleResetFilters} optionsData={optionsData} />
       {appliedChips.length > 0 && (
-        <Paper elevation={0} sx={{ p: 1.5, mb: 2.5, bgcolor: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 3, boxShadow: "0 1px 3px rgba(0,0,0,0.04)" }} >
+        <Paper elevation={0}
+          sx={{ p: 1.5, mb: 2.5, bgcolor: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 3, boxShadow: "0 1px 3px rgba(0,0,0,0.04)" }} >
           <Stack direction="row" spacing={1.5} alignItems="center" useFlexGap flexWrap="wrap">
             <Stack direction="row" spacing={0.75} alignItems="center" sx={{ color: "#17324d", mr: 0.5 }}>
               <FilterListIcon sx={{ fontSize: 18 }} />
@@ -327,7 +326,8 @@ export default function BranchDashboard() {
                 <Chip key={`${chip.key}-${chip.value}`}
                   label={chip.label} size="small" variant="outlined" color="primary" onDelete={() => removeAppliedChip(chip)}
                   sx={{
-                    borderRadius: 2, fontWeight: 600, bgcolor: "rgba(23, 50, 77, 0.05)", borderColor: "#cbd5e1", color: "#0f172a", "& .MuiChip-deleteIcon": {
+                    borderRadius: 2, fontWeight: 600, bgcolor: "rgba(23, 50, 77, 0.05)", borderColor: "#cbd5e1",
+                    color: "#0f172a", "& .MuiChip-deleteIcon": {
                       color: "#64748b", "&:hover": { color: "#d32f2f" }
                     }
                   }} />
@@ -370,7 +370,8 @@ export default function BranchDashboard() {
           >
             <Box sx={{ width: "100%" }}>
               <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1, mb: 1.5 }}>
-                <Typography variant="subtitle2" fontWeight={700} sx={{ flex: 1, color: "text.secondary" }}> Granularity </Typography>
+                <Typography variant="subtitle2" fontWeight={700} sx={{ flex: 1, color: "text.secondary" }}>
+                  Granularity </Typography>
                 <ToggleButtonGroup size="small" exclusive value={creationTrendsLevel}
                   onChange={(_, nextLevel: TrendLevel | null) => {
                     if (nextLevel) setCreationTrendsLevel(nextLevel);
@@ -400,7 +401,8 @@ export default function BranchDashboard() {
               ) : creationTrendsError ? (
                 <Typography color="error" textAlign="center" py={5}> {creationTrendsError} </Typography>
               ) : !creationTrendsData?.trends?.length ? (
-                <Typography color="text.secondary" textAlign="center" py={5}> No creation trend data available for the selected period. </Typography>
+                <Typography color="text.secondary" textAlign="center" py={5}> 
+                No creation trend data available for the selected period. </Typography>
               ) : (
                 <ColumnChart
                   title="Branch Creation Trends"

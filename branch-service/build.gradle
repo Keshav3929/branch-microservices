@@ -21,9 +21,7 @@ repositories {
 ext { set('springCloudVersion', "2025.1.2") }
 
 dependencies {
-    implementation('com:common-service:0.0.1-SNAPSHOT') {
-        exclude group: 'org.springframework.boot', module: 'spring-boot-starter-webmvc'
-    }
+    implementation 'com:common-service:0.0.1-SNAPSHOT'
     implementation 'org.springframework.boot:spring-boot-starter-data-redis'
     implementation 'org.springframework.cloud:spring-cloud-starter-config'
     implementation 'org.springframework.cloud:spring-cloud-starter-netflix-eureka-client'

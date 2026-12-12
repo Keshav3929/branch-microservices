@@ -171,41 +171,22 @@ export function excelValue(key: string, value: unknown, optionFields: OptionFiel
 export function formatBranchWorkbook(workbook: WorkBook) {
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
   if (!sheet) throw new Error("Excel sheet not found");
-
-  const rows = utils.sheet_to_json<string[]>(sheet, { header: 1 });
-  const headers = rows[1] ?? rows[0];
+  const headers = utils.sheet_to_json<string[]>(sheet, { header: 1 })[0];
   if (!headers?.length) throw new Error("Template headers not found");
-
   headers.forEach((header, i) => {
     const mandatory = String(header).endsWith("*");
-    const label = utils.encode_cell({ r: 0, c: i });
-    const cell = utils.encode_cell({ r: 1, c: i });
-
-    sheet[label] ??= { t: "s", v: "" };
-    sheet[cell] ??= { t: "s", v: String(header) };
-
-    sheet[label].v = mandatory ? "Mandatory" : "Optional";
-    sheet[label].s = {
-      font: { bold: true, color: { rgb: mandatory ? "FFFF0000" : "FF008000" } },
-      alignment: { horizontal: "center" }
-    };
-    sheet[cell].s = {
-      fill: { patternType: "solid", fgColor: { rgb: "FF0F172A" } },
-      font: { bold: true, color: { rgb: "FFFFFFFF" } },
-      alignment: { horizontal: "center", vertical: "center", wrapText: true }
-    };
-
-    sheet["!cols"] ??= [];
-    sheet["!cols"][i] = { wch: 20 };
+    const labelAddress = utils.encode_cell({ r: 0, c: i });
+    const headerAddress = utils.encode_cell({ r: 1, c: i });
+    sheet[labelAddress] ??= { t: "s", v: mandatory ? "Mandatory" : "Optional" };
+    sheet[headerAddress] ??= { t: "s", v: String(header) };
+    sheet[labelAddress].v = mandatory ? "Mandatory" : "Optional";
+    sheet[labelAddress].s = { font: { bold: true, color: { rgb: mandatory ? "FFFF0000" : "FF008000" } }, alignment: { horizontal: "center" } };
+    sheet[headerAddress].s = { fill: { patternType: "solid", fgColor: { rgb: "FF0F172A" } }, font: { bold: true, color: { rgb: "FFFFFFFF" } }, alignment: { horizontal: "center", vertical: "center", wrapText: true } };
+    sheet["!cols"] ??= []; sheet["!cols"][i] = { wch: 20 };
   });
-
-  sheet["!ref"] = utils.encode_range({
-    s: { r: 0, c: 0 },
-    e: { r: Math.max(1, utils.decode_range(sheet["!ref"] ?? "A1").e.r), c: headers.length - 1 }
-  });
+  sheet["!ref"] = utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(1, utils.decode_range(sheet["!ref"] ?? "A1").e.r), c: headers.length - 1 } });
   sheet["!rows"] = [{ hpt: 22 }, { hpt: 32 }];
   sheet["!freeze"] = { xSplit: 0, ySplit: 2 };
-
   return workbook;
 }
 

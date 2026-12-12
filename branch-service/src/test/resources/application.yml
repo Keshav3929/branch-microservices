@@ -4,3 +4,25 @@ spring:
     username: ${DB_USERNAME:root}
     password: ${DB_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
+
+  mail:
+    username: test@example.com
+    password: test-password
+
+  cloud:
+    config:
+      enabled: false
+    discovery:
+      enabled: false
+
+eureka:
+  client:
+    enabled: false
+
+branch:
+  notification:
+    email: test@example.com
+
+app:
+  gateway:
+    internal-key: test-internal-key

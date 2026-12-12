@@ -12,7 +12,7 @@ import {
 } from "./branchApi";
 import {
   parseIdList, excelValue, formatBranchWorkbook, downloadExcel,
-  viewCols, exportBranchExcel, type OptionFields
+  viewCols, type OptionFields
 } from "./branchUtils";
 
 export type ExcelRow = Record<string, unknown>;
@@ -44,38 +44,26 @@ type ExcelPreviewTableProps = {
   invalid?: boolean;
 };
 
-export const ExcelPreviewTable = ({
-  rows, optionFields, maxHeight, invalid = false
-}: ExcelPreviewTableProps) => (
+export const ExcelPreviewTable = ({ rows, optionFields, maxHeight, invalid = false }: ExcelPreviewTableProps) => (
   <TableContainer component={Paper} variant="outlined" sx={{ maxHeight }}>
     <Table stickyHeader size="small">
       <TableHead>
         <TableRow>
-          <TableCell sx={excelHeaderSx}>
-            Excel Row
-          </TableCell>
-          {excelCols.map(([label, key]) => (
-            <TableCell key={key} sx={excelHeaderSx}>{label}</TableCell>
-          ))}
+          <TableCell sx={excelHeaderSx}>Excel Row</TableCell>
+          {excelCols.map(([label, key]) => <TableCell key={key} sx={excelHeaderSx}>{label}</TableCell>)}
           {invalid && <TableCell sx={excelHeaderSx}>Validation Reasons</TableCell>}
         </TableRow>
       </TableHead>
-
       <TableBody>
         {rows.map(item => {
           const fields = invalid ? new Set(item.errors.map(errorField)) : null;
-
           return (
             <TableRow key={item.row}>
               <TableCell>{item.row}</TableCell>
               {excelCols.map(([, key]) => (
-                <TableCell
-                  key={key}
-                  sx={fields?.has(key) ? {
-                    bgcolor: "#ffebee", color: "#b71c1c",
-                    fontWeight: 700, border: "1px solid #ef9a9a"
-                  } : undefined}
-                >
+                <TableCell key={key} sx={fields?.has(key) ? {
+                  bgcolor: "#ffebee", color: "#b71c1c", fontWeight: 700, border: "1px solid #ef9a9a"
+                } : undefined}>
                   {excelValue(key, item.data[key], optionFields)}
                 </TableCell>
               ))}
@@ -87,7 +75,6 @@ export const ExcelPreviewTable = ({
             </TableRow>
           );
         })}
-
         {!rows.length && (
           <TableRow>
             <TableCell colSpan={excelCols.length + (invalid ? 2 : 1)} align="center">
@@ -99,6 +86,7 @@ export const ExcelPreviewTable = ({
     </Table>
   </TableContainer>
 );
+
 type BranchExcelDialogsProps = {
   uploadOpen: boolean;
   selectedFiles: File[];
@@ -128,22 +116,20 @@ export function BranchExcelDialogs({
     <>
       <Dialog open={uploadOpen} onClose={onCloseUpload} fullWidth maxWidth="sm">
         <DialogTitle sx={excelHeaderSx}>Confirm Selected Files</DialogTitle>
-
         <DialogContent sx={{ pt: 2 }}>
           <DialogContentText sx={{ mb: 2 }}>
             Review your selected files before validating the branch data. Each file must be 20 MB or smaller.
           </DialogContentText>
 
           <Stack spacing={1}>
-            {selectedFiles.map((file, index) => (
-              <Paper key={`${file.name}-${index}`} variant="outlined" sx={{ p: 1.5 }}>
+            {selectedFiles.map((file, i) => (
+              <Paper key={`${file.name}-${i}`} variant="outlined" sx={{ p: 1.5 }}>
                 <Stack direction="row" alignItems="center" spacing={1}>
                   <UploadFileIcon color="action" />
                   <Box sx={{ flex: 1, minWidth: 0 }}>
                     <Typography sx={{ overflowWrap: "anywhere" }}>{file.name}</Typography>
                     <Typography variant="caption" color="text.secondary">
-                      {(file.size / (1024 * 1024)).toFixed(2)} MB ·
-                      {" "}{/\.xlsx$/i.test(file.name) ? "Branch data" : "Supporting document"}
+                      {(file.size / (1024 * 1024)).toFixed(2)} MB · {/\.xlsx$/i.test(file.name) ? "Branch data" : "Supporting document"}
                     </Typography>
                   </Box>
                 </Stack>
@@ -152,30 +138,19 @@ export function BranchExcelDialogs({
           </Stack>
 
           <Alert severity="info" sx={{ mt: 2 }}>
-            XLSX files provide branch rows for validation. PDF and DOCX files
-            are listed as supporting documents but are not stored by the
-            current JSON-only API.
+            XLSX files provide branch rows for validation. PDF and DOCX files are listed as supporting documents but are not stored by the current JSON-only API.
           </Alert>
         </DialogContent>
-
         <DialogActions sx={{ p: 2 }}>
           <Button onClick={onCloseUpload}>Cancel</Button>
           <Button variant="contained" onClick={onSendFiles}>Send</Button>
         </DialogActions>
       </Dialog>
 
-      <Dialog
-        open={open}
-        onClose={() => !saving && onCloseImport()}
-        fullWidth
-        maxWidth="xl"
-      >
+      <Dialog open={open} onClose={() => !saving && onCloseImport()} fullWidth maxWidth="xl">
         <DialogTitle sx={excelHeaderSx}>Excel Import Preview</DialogTitle>
-
         <DialogContent sx={{ pt: 2 }}>
-          <Typography variant="body2" sx={{ mb: 2 }}>
-            File: {fileName}
-          </Typography>
+          <Typography variant="body2" sx={{ mb: 2 }}>File: {fileName}</Typography>
 
           <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
             <Chip color="success" label={`Valid records: ${validRows.length}`} />
@@ -186,41 +161,23 @@ export function BranchExcelDialogs({
             Only valid records will be submitted. Review the invalid records and download their errors if needed.
           </Alert>
 
-          <Typography variant="h6" fontWeight={700} sx={{ mb: 1 }}>
-            Valid Records
-          </Typography>
+          <Typography variant="h6" fontWeight={700} sx={{ mb: 1 }}>Valid Records</Typography>
           <ExcelPreviewTable rows={validRows} optionFields={optionFields} maxHeight={300} />
 
           <Divider sx={{ my: 2 }} />
 
           <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
             <Typography variant="h6" fontWeight={700}>Invalid Records</Typography>
-            <Button
-              startIcon={<DownloadIcon />}
-              onClick={onDownloadErrors}
-              disabled={!invalidRows.length}
-            >
+            <Button startIcon={<DownloadIcon />} onClick={onDownloadErrors} disabled={!invalidRows.length}>
               Download Errors
             </Button>
           </Stack>
 
-          <ExcelPreviewTable
-            rows={invalidRows}
-            optionFields={optionFields}
-            maxHeight={350}
-            invalid
-          />
+          <ExcelPreviewTable rows={invalidRows} optionFields={optionFields} maxHeight={350} invalid />
         </DialogContent>
-
         <DialogActions sx={{ p: 2 }}>
-          <Button onClick={onCloseImport} disabled={saving}>
-            Cancel
-          </Button>
-          <Button
-            variant="contained"
-            onClick={onSaveImport}
-            disabled={!validRows.length || saving}
-          >
+          <Button onClick={onCloseImport} disabled={saving}>Cancel</Button>
+          <Button variant="contained" onClick={onSaveImport} disabled={!validRows.length || saving}>
             {saving ? "Saving..." : `Save ${validRows.length} Valid Records`}
           </Button>
         </DialogActions>
@@ -235,43 +192,35 @@ export const normalizeExcelRow = (row: ExcelRow, optionFields: OptionFields) => 
   );
   const data: ExcelRow = {};
   const errors: string[] = [];
-
   for (const [label, key] of excelCols) {
     const raw = String(
       lookup.get(normalizeHeader(key)) ?? lookup.get(normalizeHeader(label)) ?? ""
     ).trim();
-
     const options = optionFields[key];
-
     if (!raw) {
       data[key] = null;
       continue;
     }
-
     if (options) {
       const match = options.find(option =>
         option.name.trim().toLowerCase() === raw.toLowerCase() ||
         String(option.id) === raw
       );
-
       data[key] = match?.id ?? null;
       if (!match) errors.push(`${key}: Invalid ${label}: "${raw}". Use a valid option name.`);
       continue;
     }
-
     if (key === "latitude" || key === "longitude") {
       data[key] = Number.isFinite(Number(raw)) ? Number(raw) : null;
       if (data[key] === null) errors.push(`${key}: ${label} must be a number`);
       continue;
     }
-
     if (key === "status") {
       const status = /^(active|true)$/i.test(raw) ? true : /^(inactive|false)$/i.test(raw) ? false : null;
       data[key] = status;
       if (status === null) errors.push(`${key}: Status must be Active or Inactive`);
       continue;
     }
-
     if (key === "departmentIds" || key === "serviceIds") {
       const ids = parseIdList(raw);
       data[key] = ids.length ? JSON.stringify(ids) : null;
@@ -287,18 +236,15 @@ export const processExcelFile = async (
   optionFields: OptionFields
 ): Promise<Omit<ImportState, "saving">> => {
   if (!file.size) throw new Error("Please select a non-empty Excel file.");
-
   const workbook = read(await file.arrayBuffer());
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
   if (!sheet) throw new Error("The Excel file does not contain a worksheet.");
-
   const rows = utils.sheet_to_json<unknown[]>(sheet, {
     header: 1, defval: "", blankrows: false
   });
   if (!rows.slice(2).some(row => row.some(cell => String(cell ?? "").trim()))) {
     throw new Error("Please add at least one branch record.");
   }
-
   await validateExcelFile(file);
 
   const parsed = utils.sheet_to_json<ExcelRow>(sheet, { range: 1, defval: "" })
@@ -314,7 +260,6 @@ export const processExcelFile = async (
     const fields = new Set(item.errors.map(errorField));
     const errors = (serverErrors.get(index + 3) ?? [])
       .filter(error => !fields.has(errorField(error)));
-
     return { row: index + 3, data: item.data, errors: [...item.errors, ...errors] };
   });
 

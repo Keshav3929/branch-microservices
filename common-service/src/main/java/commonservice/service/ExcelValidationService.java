@@ -7,9 +7,6 @@ import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -18,37 +15,31 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-@Service
 public class ExcelValidationService {
 
-    private final long maxFileSize;
-
-    public ExcelValidationService(
-            @Value("${common.excel.max-file-size:20971520}") long maxFileSize) {
-        this.maxFileSize = maxFileSize;
-    }
+    private static final long MAX_FILE_SIZE = 20 * 1024 * 1024;
 
     public ExcelValidationResponseDto validateFile(
-            MultipartFile file, boolean requireDataRows, List<String> requiredHeaders) {
+            String filename, long fileSize, java.io.InputStream inputStream,
+            boolean requireDataRows, List<String> requiredHeaders) {
 
         List<String> errors = new ArrayList<>();
         List<String> headers = new ArrayList<>();
 
-        if (file == null || file.isEmpty()) {
+        if (inputStream == null || fileSize == 0) {
             errors.add("Excel file is empty");
             return new ExcelValidationResponseDto(false, errors, headers, 0);
         }
-        if (file.getSize() > maxFileSize) {
-            errors.add("Excel file must not exceed " + (maxFileSize / (1024 * 1024)) + " MB");
+        if (fileSize > MAX_FILE_SIZE) {
+            errors.add("Excel file must not exceed 20 MB");
         }
-        String filename = file.getOriginalFilename();
         if (filename == null || !filename.toLowerCase(Locale.ROOT).endsWith(".xlsx")) {
             errors.add("Only XLSX files are allowed");
         }
         if (!errors.isEmpty()) {
             return new ExcelValidationResponseDto(false, errors, headers, 0);
         }
-        try (Workbook workbook = new XSSFWorkbook(file.getInputStream())) {
+        try (Workbook workbook = new XSSFWorkbook(inputStream)) {
             if (workbook.getNumberOfSheets() == 0) {
                 errors.add("Excel workbook contains no sheets");
                 return new ExcelValidationResponseDto(false, errors, headers, 0);
