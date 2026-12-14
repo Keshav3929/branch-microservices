@@ -47,10 +47,14 @@ export default function BranchHistoryDialog({ branch, onClose, optionsData, user
     const [loading, setLoading] = useState(false);
 
     useEffect(() => {
-        if (!branch) return;
+        setHistory([]);
+        if (!branch) {
+            setLoading(false);
+            return;
+        }
+        setLoading(true);
         let isCancelled = false;
         const loadHistory = async () => {
-            setLoading(true);
             try {
                 const data = (await getBranchHistory(branch.id)) as BranchHistory[];
                 if (isCancelled) return;
@@ -72,7 +76,7 @@ export default function BranchHistoryDialog({ branch, onClose, optionsData, user
         };
         void loadHistory();
         return () => { isCancelled = true; };
-    }, [branch]);
+    }, [branch?.id]);
 
     const columns = useMemo<MRT_ColumnDef<BranchHistory>[]>(() => [
         {
@@ -135,6 +139,7 @@ export default function BranchHistoryDialog({ branch, onClose, optionsData, user
                         emptyMessage={loading ? "Loading branch history..." : "No history records available"}
                         enablePagination
                         maxHeight={550}
+                        loading={loading}
                     />
                 )}
             </DialogContent>

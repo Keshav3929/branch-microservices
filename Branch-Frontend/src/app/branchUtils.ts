@@ -6,6 +6,27 @@ import { getUserName } from "./branchApi";
 import type { Branch } from "../types/BranchSchema";
 
 export type { DropdownOption, DropdownOptions } from "./branchApi";
+export type Tile = "total" | "active" | "inactive";
+export type Scope = "all" | "date";
+export type ModeState = {
+  filters: BranchFilters;
+  applied: BranchFilters;
+  datesApplied: boolean;
+};
+export const PAGE_SIZE = 10;
+export const EMPTY_COUNTS = { total: 0, active: 0, inactive: 0 };
+export const isDateChip = (chip: FilterChip) => chip.key === "createdDateFrom" || chip.key === "createdDateTo";
+export const createMode = (scope: Scope): ModeState => {
+  const filters = createFilters();
+  return {
+    filters,
+    applied: scope === "all" ? { ...filters, createdDateFrom: "", createdDateTo: "" } : filters,
+    datesApplied: scope === "date"
+  };
+};
+export const createInitialModes = (): Record<Scope, ModeState> => ({
+  all: createMode("all"), date: createMode("date")
+});
 
 export interface BranchFilters {
   search: string;
@@ -79,8 +100,6 @@ export const initialForm = {
 };
 
 export const gridStyle = { display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))" }, gap: 2 };
-export const pageHeaderCardSx = { p: { xs: 2, sm: 2.5 }, mb: 2.5, borderRadius: 3, border: "1px solid #e2e8f0", background: "linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)", display: "flex", flexDirection: { xs: "column", md: "row" }, alignItems: { xs: "flex-start", md: "center" }, justifyContent: "space-between", gap: 2 };
-export const pageHeaderIconSx = { width: 44, height: 44, borderRadius: 2.5, bgcolor: "#17324d", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 12px rgba(23, 50, 77, 0.25)" };
 export const branchHeadProps = { sx: { backgroundColor: "#17324d", color: "#fff", textAlign: "center", "& .Mui-TableHeadCell-Content": { justifyContent: "center" }, "& .MuiTableSortLabel-root, & .MuiTableSortLabel-icon": { color: "#fff !important" } } };
 export const branchBodyProps = { sx: { textAlign: "center", whiteSpace: "normal", wordBreak: "break-word" } };
 
@@ -97,10 +116,8 @@ export function removeFilterChip(filters: BranchFilters, chip: FilterChip): Bran
 
 export function getFilterChips(filters: BranchFilters, options: DropdownOptions): FilterChip[] {
   const chips: FilterChip[] = [];
-
   if (filters.createdDateFrom) chips.push({ key: "createdDateFrom", value: filters.createdDateFrom, label: `Created From: ${filters.createdDateFrom}` });
   if (filters.createdDateTo) chips.push({ key: "createdDateTo", value: filters.createdDateTo, label: `Created To: ${filters.createdDateTo}` });
-
   const configs: { key: keyof BranchFilters; label: string; list: (DropdownOption | string)[] }[] = [
     { key: "organizationId", label: "Organization", list: options.organizations },
     { key: "regionId", label: "Region", list: options.regions },
@@ -108,7 +125,6 @@ export function getFilterChips(filters: BranchFilters, options: DropdownOptions)
     { key: "status", label: "Status", list: ["Active", "Inactive"] },
     { key: "countryId", label: "Country", list: options.countries },
   ];
-
   configs.forEach(({ key, label, list }) => {
     const values = (filters[key] as (string | number)[]) ?? [];
     values.forEach((val) => {
@@ -117,7 +133,6 @@ export function getFilterChips(filters: BranchFilters, options: DropdownOptions)
       chips.push({ key, value: val, label: `${label}: ${display}` });
     });
   });
-
   return chips;
 }
 

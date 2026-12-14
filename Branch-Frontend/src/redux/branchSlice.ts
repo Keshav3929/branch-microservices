@@ -48,6 +48,8 @@ const branchSlice = createSlice({
       .addCase(fetchBranches.pending, (state, action) => {
         state.loading = true;
         state.error = null;
+        state.branches = [];
+        state.totalElements = 0;
         state.currentRequestId = action.meta.requestId;
       })
       .addCase(fetchBranches.fulfilled, (state, action) => {

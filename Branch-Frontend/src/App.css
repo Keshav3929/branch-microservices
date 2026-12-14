@@ -50,6 +50,7 @@
     .branch-sidebar {
         transform: translateX(-100%);
     }
+
     .branch-sidebar.open {
         transform: translateX(0);
         box-shadow: 8px 0 24px rgba(0, 0, 0, 0.35);
@@ -282,11 +283,11 @@
     box-sizing: border-box;
 }
 
-.app-header-toolbar > .MuiBox-root:first-child {
+.app-header-toolbar>.MuiBox-root:first-child {
     margin-right: auto;
 }
 
-.app-header-toolbar > .MuiBox-root:last-child {
+.app-header-toolbar>.MuiBox-root:last-child {
     margin-left: auto;
     flex-shrink: 0;
     display: flex;
@@ -425,4 +426,283 @@
 .status-pill.inactive {
     color: #b91c1c;
     background-color: rgba(185, 28, 28, 0.08);
+}
+
+/* ==============================
+   Branch Master Page Header
+============================== */
+
+.branch-page-header {
+    padding: 16px !important;
+    margin-bottom: 20px !important;
+    border-radius: 12px !important;
+    border: 1px solid var(--border-light) !important;
+    background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%) !important;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+@media (min-width: 900px) {
+    .branch-page-header {
+        padding: 20px !important;
+        flex-direction: row;
+        align-items: center;
+    }
+}
+
+.branch-page-header-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background-color: #17324d;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(23, 50, 77, 0.25);
+    flex-shrink: 0;
+}
+
+.branch-page-title {
+    font-weight: 800 !important;
+    color: var(--text-dark) !important;
+    letter-spacing: -0.5px !important;
+}
+
+.branch-page-description {
+    color: var(--text-muted) !important;
+    font-weight: 500 !important;
+}
+
+/* Reload Button */
+.branch-reload-button {
+    border: 1px solid #cbd5e1 !important;
+    background-color: #fff !important;
+}
+
+.branch-reload-button:hover {
+    background-color: #f1f5f9 !important;
+}
+
+/* Excel Download Button */
+.branch-excel-button {
+    flex-shrink: 0;
+    background-color: #434e67 !important;
+    color: #fff !important;
+    border-radius: 8px !important;
+}
+
+.branch-excel-button:hover {
+    background-color: #7f8cac !important;
+}
+
+/* Scope Buttons */
+.branch-scope-button {
+    text-transform: none !important;
+    border-radius: 8px !important;
+    padding: 3.2px 12px !important;
+    font-size: 0.76rem !important;
+    font-weight: 700 !important;
+    background-color: #fff !important;
+    color: #475569 !important;
+    border: 1px solid #cbd5e1 !important;
+}
+
+.branch-scope-button:hover {
+    background-color: #f1f5f9 !important;
+    border-color: #94a3b8 !important;
+}
+
+.branch-scope-button-active {
+    background-color: #17324d !important;
+    color: #fff !important;
+    border-color: #17324d !important;
+}
+
+.branch-scope-button-active:hover {
+    background-color: #0f2032 !important;
+    border-color: #0f2032 !important;
+}
+
+/* Branch Dashboard Tiles */
+.branch-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+}
+
+.stat-card {
+    cursor: pointer;
+    min-width: 0;
+}
+
+.branch-stat-selected {
+    outline: 3px solid #f5f6f8;
+    outline-offset: 2px;
+}
+
+.dashboard-header-icon {
+  font-size: 24px !important;
+}
+
+.dashboard-title {
+  font-weight: 800 !important;
+  color: #0f172a;
+  letter-spacing: -0.5px !important;
+}
+
+.dashboard-subtitle {
+  color: rgba(0, 0, 0, 0.6);
+  font-weight: 500 !important;
+}
+
+.dashboard-date-chip {
+  font-weight: 600 !important;
+  background-color: #f1f5f9 !important;
+  color: #334155 !important;
+  border: 1px solid #cbd5e1;
+}
+
+.dashboard-refresh-button {
+  border: 1px solid #cbd5e1 !important;
+  background-color: #fff !important;
+}
+
+.dashboard-refresh-button:hover {
+  background-color: #f1f5f9 !important;
+}
+
+.dashboard-refresh-icon {
+  font-size: 20px !important;
+  color: #17324d;
+}
+
+.dashboard-engine-toggle {
+  height: 34px;
+  background-color: #fff;
+}
+
+.dashboard-engine-toggle .MuiToggleButton-root {
+  padding: 4px 12px !important;
+  font-size: 0.75rem !important;
+  font-weight: 700 !important;
+  text-transform: none !important;
+  border-color: #cbd5e1 !important;
+}
+
+.dashboard-engine-toggle .Mui-selected {
+  background-color: #17324d !important;
+  color: #fff !important;
+}
+
+.dashboard-applied-filters {
+  padding: 12px;
+  margin-bottom: 20px;
+  background-color: #fff !important;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+}
+
+.dashboard-filter-heading {
+  color: #17324d;
+  margin-right: 4px;
+}
+
+.dashboard-filter-icon {
+  font-size: 18px !important;
+}
+
+.dashboard-filter-title {
+  font-weight: 700 !important;
+  color: #17324d;
+}
+
+.dashboard-filter-chip {
+  border-radius: 8px !important;
+  font-weight: 600 !important;
+  background-color: rgba(23, 50, 77, 0.05) !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+.dashboard-filter-chip .MuiChip-deleteIcon {
+  color: #64748b;
+}
+
+.dashboard-filter-chip .MuiChip-deleteIcon:hover {
+  color: #d32f2f;
+}
+
+.dashboard-action-button {
+  font-size: 0.75rem !important;
+  padding: 4px !important;
+  min-width: 0 !important;
+  text-transform: none !important;
+  font-weight: 700 !important;
+}
+
+.dashboard-action-button:not(.dashboard-clear-button) {
+  color: #17324d !important;
+}
+
+.dashboard-loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding-top: 80px;
+  padding-bottom: 80px;
+}
+
+.dashboard-loading-spinner {
+  color: #17324d !important;
+}
+
+.dashboard-charts-grid {
+  display: grid;
+  gap: 20px;
+}
+
+.dashboard-two-column-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+@media (min-width: 1200px) {
+  .dashboard-two-column-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.dashboard-trend-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.dashboard-trend-label {
+  flex: 1;
+  color: rgba(0, 0, 0, 0.6);
+}
+
+.dashboard-trend-toggle .MuiToggleButton-root {
+  padding: 2px 12px !important;
+  font-size: 0.75rem !important;
+}
+
+.dashboard-month-select {
+  min-width: 140px;
+}
+
+.dashboard-month-label,
+.dashboard-month-input {
+  font-size: 0.8rem !important;
 }

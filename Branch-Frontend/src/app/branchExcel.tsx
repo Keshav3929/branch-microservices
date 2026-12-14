@@ -1,4 +1,3 @@
-
 import {
   Paper, Table, TableBody, TableCell, TableContainer,
   TableHead, TableRow, Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent,
@@ -7,9 +6,7 @@ import {
 import { Download as DownloadIcon, UploadFile as UploadFileIcon } from "@mui/icons-material";
 import { read, utils, writeFile } from "xlsx-js-style";
 import type { Branch } from "../types/BranchSchema";
-import {
-  validateExcelFile, saveBranches, getBranchTemplate,
-} from "./branchApi";
+import { validateExcelFile, saveBranches, getBranchTemplate } from "./branchApi";
 import {
   parseIdList, excelValue, formatBranchWorkbook, downloadExcel,
   viewCols, type OptionFields
@@ -100,15 +97,8 @@ type BranchExcelDialogsProps = {
 };
 
 export function BranchExcelDialogs({
-  uploadOpen,
-  selectedFiles,
-  onCloseUpload,
-  onSendFiles,
-  importState,
-  optionFields,
-  onCloseImport,
-  onDownloadErrors,
-  onSaveImport
+  uploadOpen, selectedFiles, onCloseUpload, onSendFiles, importState,
+  optionFields, onCloseImport, onDownloadErrors, onSaveImport
 }: BranchExcelDialogsProps) {
   const { open, saving, fileName, validRows, invalidRows } = importState;
 
@@ -120,7 +110,6 @@ export function BranchExcelDialogs({
           <DialogContentText sx={{ mb: 2 }}>
             Review your selected files before validating the branch data. Each file must be 20 MB or smaller.
           </DialogContentText>
-
           <Stack spacing={1}>
             {selectedFiles.map((file, i) => (
               <Paper key={`${file.name}-${i}`} variant="outlined" sx={{ p: 1.5 }}>
@@ -136,7 +125,6 @@ export function BranchExcelDialogs({
               </Paper>
             ))}
           </Stack>
-
           <Alert severity="info" sx={{ mt: 2 }}>
             XLSX files provide branch rows for validation. PDF and DOCX files are listed as supporting documents but are not stored by the current JSON-only API.
           </Alert>
@@ -151,28 +139,22 @@ export function BranchExcelDialogs({
         <DialogTitle sx={excelHeaderSx}>Excel Import Preview</DialogTitle>
         <DialogContent sx={{ pt: 2 }}>
           <Typography variant="body2" sx={{ mb: 2 }}>File: {fileName}</Typography>
-
           <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
             <Chip color="success" label={`Valid records: ${validRows.length}`} />
             <Chip color="error" label={`Invalid records: ${invalidRows.length}`} />
           </Stack>
-
           <Alert severity="info" sx={{ mb: 2 }}>
             Only valid records will be submitted. Review the invalid records and download their errors if needed.
           </Alert>
-
           <Typography variant="h6" fontWeight={700} sx={{ mb: 1 }}>Valid Records</Typography>
           <ExcelPreviewTable rows={validRows} optionFields={optionFields} maxHeight={300} />
-
           <Divider sx={{ my: 2 }} />
-
           <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
             <Typography variant="h6" fontWeight={700}>Invalid Records</Typography>
             <Button startIcon={<DownloadIcon />} onClick={onDownloadErrors} disabled={!invalidRows.length}>
               Download Errors
             </Button>
           </Stack>
-
           <ExcelPreviewTable rows={invalidRows} optionFields={optionFields} maxHeight={350} invalid />
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>

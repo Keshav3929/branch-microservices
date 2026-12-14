@@ -1,7 +1,7 @@
 import dayjs, { type Dayjs } from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
-import type { DropdownOptions } from "./branchApi";
-
+import type { DropdownOptions, BranchSearchRequest } from "./branchApi";
+import { DrilldownPayload } from "../types/chartTypes";
 dayjs.extend(customParseFormat);
 
 export const DATE_FMT = "DD-MM-YYYY";
@@ -126,6 +126,44 @@ export const getTrendDateRange = (period: string): { from: string; to: string } 
     const fourthJanuary = dayjs(`${Number(weeklyMatch[1])}-01-04`);
     const weekStart = fourthJanuary.subtract((fourthJanuary.day() + 6) % 7, "day").add(Number(weeklyMatch[2]) - 1, "week");
     return { from: formatDate(weekStart), to: formatDate(weekStart.add(6, "day")) };
+  }
+  return null;
+};
+
+export const resolveDrilldownFilters = (drilldown: DrilldownPayload, base: BranchSearchRequest, optionsData: DropdownOptions): BranchSearchRequest | null => {
+  const value = String(drilldown.value ?? "");
+  const next = { ...base };
+  if (drilldown.source === "status") {
+    const lower = value.toLowerCase();
+    if (lower !== "active" && lower !== "inactive") return null;
+    next.status = lower === "active";
+    return next;
+  }
+  if (drilldown.source === "organization") {
+    const org = optionsData.organizations.find(i => i.name === value || String(i.id) === value);
+    if (!org) return null;
+    next.organizationId = [org.id];
+    return next;
+  }
+  if (drilldown.source === "region") {
+    const region = optionsData.regions.find(i => i.name === value || String(i.id) === value);
+    if (!region) return null;
+    next.regionId = [region.id];
+    if (drilldown.field === "active") next.status = true;
+    else if (drilldown.field === "inactive") next.status = false;
+    return next;
+  }
+  if (drilldown.source === "type") {
+    if (!value) return null;
+    next.branchType = [value];
+    return next;
+  }
+  if (drilldown.source === "trends") {
+    const dateRange = getTrendDateRange(value);
+    if (!dateRange) return null;
+    next.createdDateFrom = dateRange.from;
+    next.createdDateTo = dateRange.to;
+    return next;
   }
   return null;
 };

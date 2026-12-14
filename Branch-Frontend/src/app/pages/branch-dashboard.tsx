@@ -22,15 +22,13 @@ import { useAppDispatch, useAppSelector } from "../../redux/store";
 import { fetchDropdownOptions, fetchUsers, selectFreshDropdownOptions, selectFreshUsers } from "../../redux/cacheSlice";
 import {
   buildSearchRequest, getFilterChips, exportBranchExcel, createFilters,
-  pageHeaderCardSx, pageHeaderIconSx, removeFilterChip,
-  type BranchFilters, type FilterChip
+  removeFilterChip, type BranchFilters, type FilterChip
 } from "../branchUtils";
 import {
   EMPTY_OPTIONS, searchBranches, getAnalytics, getCreationTrends, getCounts,
-  type BranchAnalytics, type BranchSearchRequest,
-  type CreationTrendsResponse, type DropdownOptions
+  type BranchAnalytics, type CreationTrendsResponse
 } from "../branchApi";
-import { formatDate, getTrendDateRange } from "../filterUtils";
+import { formatDate, resolveDrilldownFilters } from "../filterUtils";
 import DashboardFilterBar from "./dashboard-filter";
 import type { Branch } from "../../types/BranchSchema";
 import type {
@@ -38,44 +36,6 @@ import type {
 } from "../../types/chartTypes";
 
 type TrendLevel = "yearly" | "monthly" | "weekly" | "daily";
-
-const resolveDrilldownFilters = (drilldown: DrilldownPayload, base: BranchSearchRequest, optionsData: DropdownOptions): BranchSearchRequest | null => {
-  const value = String(drilldown.value ?? "");
-  const next = { ...base };
-  if (drilldown.source === "status") {
-    const lower = value.toLowerCase();
-    if (lower !== "active" && lower !== "inactive") return null;
-    next.status = lower === "active";
-    return next;
-  }
-  if (drilldown.source === "organization") {
-    const org = optionsData.organizations.find(i => i.name === value || String(i.id) === value);
-    if (!org) return null;
-    next.organizationId = [org.id];
-    return next;
-  }
-  if (drilldown.source === "region") {
-    const region = optionsData.regions.find(i => i.name === value || String(i.id) === value);
-    if (!region) return null;
-    next.regionId = [region.id];
-    if (drilldown.field === "active") next.status = true;
-    else if (drilldown.field === "inactive") next.status = false;
-    return next;
-  }
-  if (drilldown.source === "type") {
-    if (!value) return null;
-    next.branchType = [value];
-    return next;
-  }
-  if (drilldown.source === "trends") {
-    const dateRange = getTrendDateRange(value);
-    if (!dateRange) return null;
-    next.createdDateFrom = dateRange.from;
-    next.createdDateTo = dateRange.to;
-    return next;
-  }
-  return null;
-};
 
 export default function BranchDashboard() {
   const dispatch = useAppDispatch();
@@ -102,25 +62,24 @@ export default function BranchDashboard() {
   const [refreshKey, setRefreshKey] = useState(0);
   const optionsData = useAppSelector(selectFreshDropdownOptions) ?? EMPTY_OPTIONS;
   const users = useAppSelector(selectFreshUsers) ?? [];
-  const availableMonths = useMemo(() => {
-    const months = new Set<string>();
-    (analytics?.creationTrends ?? []).forEach(item => {
-      if (/^\d{4}-\d{2}-\d{2}$/.test(item.date)) months.add(item.date.slice(0, 7));
-    });
-    return Array.from(months).sort((a, b) => b.localeCompare(a));
-  }, [analytics]);
+  const availableMonths = useMemo(() =>
+    [...new Set(
+      (analytics?.creationTrends ?? [])
+        .filter(item => /^\d{4}-\d{2}-\d{2}$/.test(item.date))
+        .map(item => item.date.slice(0, 7))
+    )].sort((a, b) => b.localeCompare(a)),
+    [analytics]
+  );
   const currentMonth = availableMonths[0] ?? dayjs().format("YYYY-MM");
   const totalFilteredCount = analytics?.total ?? 0;
 
   useEffect(() => {
     const controller = new AbortController();
-    const loadCounts = async () => {
-      try {
-        const countsRes = await getCounts({}, controller.signal);
-        if (!controller.signal.aborted) setGlobalCounts(countsRes);
-      } catch { /* ignore */ }
-    };
-    void loadCounts();
+    getCounts({}, controller.signal)
+      .then(counts => {
+        if (!controller.signal.aborted) setGlobalCounts(counts);
+      })
+      .catch(() => { });
     return () => controller.abort();
   }, [refreshKey]);
 
@@ -163,7 +122,8 @@ export default function BranchDashboard() {
         const trends = await getCreationTrends(creationTrendsLevel, searchReq, controller.signal);
         if (!controller.signal.aborted) setCreationTrendsData(trends);
       } catch (err) {
-        if (!isCancel(err) && !controller.signal.aborted) setCreationTrendsError("Failed to load creation trends");
+        if (!isCancel(err) && !controller.signal.aborted)
+          setCreationTrendsError("Failed to load creation trends");
       } finally {
         if (!controller.signal.aborted) setCreationTrendsLoading(false);
       }
@@ -179,7 +139,7 @@ export default function BranchDashboard() {
     setAppliedFilters(next);
   };
   const handleApplyFilters = (next?: BranchFilters) => {
-    const target = next ? { ...next } : { ...filters };
+    const target = next ?? filters;
     if (JSON.stringify(target) === JSON.stringify(appliedFilters)) return;
     apply(target);
   };
@@ -188,8 +148,7 @@ export default function BranchDashboard() {
 
   const handleTileClick = (type: "total" | "active" | "inactive") => {
     apply({
-      search: "",
-      branchType: [], organizationId: [], regionId: [], countryId: [],
+      ...createFilters([]),
       status: type === "total" ? [] : [type === "active" ? "Active" : "Inactive"],
       createdDateFrom: type === "total" ? "" : appliedFilters.createdDateFrom,
       createdDateTo: type === "total" ? "" : appliedFilters.createdDateTo
@@ -211,7 +170,8 @@ export default function BranchDashboard() {
     const controller = new AbortController();
     const requestId = ++drilldownRequestId.current;
     const sortColumn = drilldownSorting[0];
-    const sort = sortColumn && ["branchCode", "branchName", "branchType", "createdAt"].includes(sortColumn.id)
+    const sort = sortColumn
+      && ["branchCode", "branchName", "branchType", "createdAt"].includes(sortColumn.id)
       ? `${sortColumn.id},${sortColumn.desc ? "desc" : "asc"}`
       : undefined;
 
@@ -219,7 +179,8 @@ export default function BranchDashboard() {
       setDrilldownError(false);
       setDrilldownLoading(true);
       try {
-        const result = await searchBranches(resolved, { page: drilldownPagination.pageIndex, size: drilldownPagination.pageSize, sort }, controller.signal);
+        const result = await searchBranches(resolved,
+          { page: drilldownPagination.pageIndex, size: drilldownPagination.pageSize, sort }, controller.signal);
         if (requestId !== drilldownRequestId.current) return;
         setDrilldownBranches(result.data?.content ?? []);
         setDrilldownRowCount(result.data?.totalElements ?? 0);
@@ -243,63 +204,90 @@ export default function BranchDashboard() {
     }
   };
 
-  const appliedChips = useMemo(() => getFilterChips(appliedFilters, optionsData), [appliedFilters, optionsData]);
+  const appliedChips = useMemo(() =>
+    getFilterChips(appliedFilters, optionsData), [appliedFilters, optionsData]);
   const total = analytics?.total || 1;
-  const trendsTableData: TableBreakdownRow[] = useMemo(() =>
-    (creationTrendsData?.trends ?? []).map(item => ({
+  const trendsTableData: TableBreakdownRow[] = useMemo(
+    () => (creationTrendsData?.trends ?? []).map(item => ({
       category: item.period, count: item.count
-    })), [creationTrendsData]);
-  const orgTableData: TableBreakdownRow[] = useMemo(() =>
-    analytics?.branchesByOrganization?.map(item => ({
-      category: item.name, count: item.count, percentage: `${((item.count / total) * 100).toFixed(1)}%`
-    })) ?? [], [analytics, total]);
-  const statusTableData: TableBreakdownRow[] = useMemo(() => [
-    { category: "Active", count: analytics?.active ?? 0, percentage: `${(((analytics?.active ?? 0) / total) * 100).toFixed(1)}%` },
-    { category: "Inactive", count: analytics?.inactive ?? 0, percentage: `${(((analytics?.inactive ?? 0) / total) * 100).toFixed(1)}%` }
-  ], [analytics, total]);
-  const regionTableData: TableBreakdownRow[] = useMemo(() =>
-    analytics?.branchesByRegion?.map(item => ({
-      category: item.name, active: item.active, inactive: item.inactive, count: item.active + item.inactive
-    })) ?? [], [analytics]);
-  const typeTableData: TableBreakdownRow[] = useMemo(() =>
-    analytics?.branchesByType?.map(item => ({
-      category: item.name, count: item.count, percentage: `${((item.count / total) * 100).toFixed(1)}%`
-    })) ?? [], [analytics, total]);
-  const activeTileStatus = appliedFilters.status.length === 1 ? appliedFilters.status[0] === "Active" : undefined;
+    })),
+    [creationTrendsData]
+  );
+
+  const orgTableData: TableBreakdownRow[] = useMemo(
+    () => (analytics?.branchesByOrganization ?? []).map(item => ({
+      category: item.name, count: item.count,
+      percentage: `${((item.count / total) * 100).toFixed(1)}%`
+    })),
+    [analytics, total]
+  );
+
+  const statusTableData: TableBreakdownRow[] = useMemo(() => {
+    const active = analytics?.active ?? 0;
+    const inactive = analytics?.inactive ?? 0;
+    return [
+      { category: "Active", count: active, percentage: `${((active / total) * 100).toFixed(1)}%` },
+      { category: "Inactive", count: inactive, percentage: `${((inactive / total) * 100).toFixed(1)}%` }
+    ];
+  }, [analytics, total]);
+
+  const regionTableData: TableBreakdownRow[] = useMemo(
+    () => (analytics?.branchesByRegion ?? []).map(item => ({
+      category: item.name, active: item.active,
+      inactive: item.inactive, count: item.active + item.inactive
+    })),
+    [analytics]
+  );
+
+  const typeTableData: TableBreakdownRow[] = useMemo(
+    () => (analytics?.branchesByType ?? []).map(item => ({
+      category: item.name, count: item.count,
+      percentage: `${((item.count / total) * 100).toFixed(1)}%`
+    })),
+    [analytics, total]
+  );
+  const activeTileStatus = appliedFilters.status.length === 1
+    ? appliedFilters.status[0] === "Active" : undefined;
 
   return (
     <>
       <BranchHeader />
-      <Card elevation={0} sx={pageHeaderCardSx}>
+      <Card elevation={0} className="branch-page-header">
         <Stack direction="row" spacing={1.5} alignItems="center">
-          <Box sx={pageHeaderIconSx}><AssessmentIcon sx={{ fontSize: 24 }} /></Box>
+          <Box className="branch-page-header-icon">
+            <AssessmentIcon className="dashboard-header-icon" />
+          </Box>
           <Box>
-            <Typography variant="h5" sx={{ fontWeight: 800, color: "#0f172a", letterSpacing: -0.5 }}>Dashboard</Typography>
-            <Typography variant="body2" sx={{ color: "text.secondary", fontWeight: 500 }}>Branch analytics, performance trends, and operational breakdown</Typography>
+            <Typography variant="h5" className="dashboard-title">
+              Dashboard
+            </Typography>
+            <Typography variant="body2" className="dashboard-subtitle">
+              Branch analytics, performance trends, and operational breakdown
+            </Typography>
           </Box>
         </Stack>
 
         <Stack direction="row" spacing={1.5} alignItems="center" useFlexGap flexWrap="wrap">
           {(appliedFilters.createdDateFrom || appliedFilters.createdDateTo) ? (
-            <Chip label={`From: ${appliedFilters.createdDateFrom || "Start"}  To: ${appliedFilters.createdDateTo || "Now"}`} size="small"
-              sx={{ fontWeight: 600, bgcolor: "#f1f5f9", color: "#334155", border: "1px solid #cbd5e1" }} />
+            <Chip
+              label={`From: ${appliedFilters.createdDateFrom || "Start"} To: ${appliedFilters.createdDateTo || "Now"}`}
+              size="small" className="dashboard-date-chip"
+            />
           ) : (
-            <Chip label="All Time Records" size="small" sx={{ fontWeight: 600, bgcolor: "#f1f5f9", color: "#334155" }} />
+            <Chip label="All Time Records" size="small" className="dashboard-date-chip" />
           )}
           <Tooltip title="Refresh Dashboard Data">
-            <IconButton size="small" onClick={handleRefresh} sx={{ border: "1px solid #cbd5e1", bgcolor: "#fff", "&:hover": { bgcolor: "#f1f5f9" } }}>
-              <RefreshIcon sx={{ fontSize: 20, color: "#17324d" }} />
+            <IconButton size="small" onClick={handleRefresh} className="dashboard-refresh-button">
+              <RefreshIcon className="dashboard-refresh-icon" />
             </IconButton>
           </Tooltip>
-          <ToggleButtonGroup size="small" exclusive value={engine}
-            onChange={(_, next: ChartEngine | null) => { if (next) setEngine(next); }}
-            sx={{
-              height: 34, bgcolor: "#fff", "& .MuiToggleButton-root": {
-                px: 1.5, py: 0.5, fontSize: "0.75rem", fontWeight: 700, textTransform: "none", borderColor: "#cbd5e1"
-              }, "& .Mui-selected": {
-                bgcolor: "#17324d !important", color: "#ffffff !important"
-              }
-            }}>
+          <ToggleButtonGroup
+            size="small" exclusive value={engine}
+            onChange={(_, next: ChartEngine | null) => {
+              if (next) setEngine(next);
+            }}
+            className="dashboard-engine-toggle"
+          >
             <ToggleButton value="recharts">React Charts</ToggleButton>
             <ToggleButton value="amcharts">AmCharts</ToggleButton>
             <ToggleButton value="apexcharts">ApexCharts</ToggleButton>
@@ -307,41 +295,45 @@ export default function BranchDashboard() {
         </Stack>
       </Card>
 
-      {failed && <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }}>Failed to load dashboard data. Please try again.</Alert>}
+      {failed && <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }}>
+        Failed to load dashboard data. Please try again.</Alert>}
 
-      <DashboardStatTiles total={globalCounts.total} active={globalCounts.active} inactive={globalCounts.inactive}
+      <DashboardStatTiles
+        total={globalCounts.total} active={globalCounts.active} inactive={globalCounts.inactive}
         activeStatusFilter={activeTileStatus} onTileClick={handleTileClick} />
       <DashboardFilterBar filters={filters} appliedFilters={appliedFilters} setFilters={setFilters}
         onApply={handleApplyFilters} onReset={handleResetFilters} optionsData={optionsData} />
       {appliedChips.length > 0 && (
-        <Paper elevation={0}
-          sx={{ p: 1.5, mb: 2.5, bgcolor: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 3, boxShadow: "0 1px 3px rgba(0,0,0,0.04)" }} >
+        <Paper elevation={0} className="dashboard-applied-filters">
           <Stack direction="row" spacing={1.5} alignItems="center" useFlexGap flexWrap="wrap">
-            <Stack direction="row" spacing={0.75} alignItems="center" sx={{ color: "#17324d", mr: 0.5 }}>
-              <FilterListIcon sx={{ fontSize: 18 }} />
-              <Typography variant="body2" sx={{ fontWeight: 700, color: "#17324d" }}> Applied Filters ({appliedChips.length}): </Typography>
+            <Stack direction="row" spacing={0.75} alignItems="center" className="dashboard-filter-heading">
+              <FilterListIcon className="dashboard-filter-icon" />
+              <Typography variant="body2" className="dashboard-filter-title">
+                Applied Filters ({appliedChips.length}):
+              </Typography>
             </Stack>
             <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" sx={{ flex: 1, minWidth: 0 }}>
               {appliedChips.map(chip => (
-                <Chip key={`${chip.key}-${chip.value}`}
-                  label={chip.label} size="small" variant="outlined" color="primary" onDelete={() => removeAppliedChip(chip)}
-                  sx={{
-                    borderRadius: 2, fontWeight: 600, bgcolor: "rgba(23, 50, 77, 0.05)", borderColor: "#cbd5e1",
-                    color: "#0f172a", "& .MuiChip-deleteIcon": {
-                      color: "#64748b", "&:hover": { color: "#d32f2f" }
-                    }
-                  }} />
+                <Chip
+                  key={`${chip.key}-${chip.value}`}
+                  label={chip.label}
+                  size="small" variant="outlined" color="primary"
+                  onDelete={() => removeAppliedChip(chip)}
+                  className="dashboard-filter-chip"
+                />
               ))}
             </Stack>
             <Stack direction="row" spacing={0.5} alignItems="center">
-              <Button size="small" variant="text" startIcon={
-                <FileDownloadIcon fontSize="small" />
-              } onClick={handleExportDashboard}
-                sx={{ fontSize: "0.75rem", p: 0.5, minWidth: 0, textTransform: "none", fontWeight: 700, color: "#17324d" }}>
+              <Button size="small" variant="text"
+                startIcon={<FileDownloadIcon fontSize="small" />}
+                onClick={handleExportDashboard} className="dashboard-action-button"
+              >
                 Export ({totalFilteredCount})
               </Button>
-              <Button size="small" variant="text" color="error" onClick={handleResetFilters}
-                sx={{ fontSize: "0.75rem", p: 0.5, minWidth: 0, textTransform: "none", fontWeight: 700 }}>
+              <Button size="small" variant="text" color="error"
+                onClick={handleResetFilters}
+                className="dashboard-action-button dashboard-clear-button"
+              >
                 Clear All
               </Button>
             </Stack>
@@ -350,11 +342,11 @@ export default function BranchDashboard() {
       )}
 
       {loading && !analytics ? (
-        <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", py: 10 }}>
-          <CircularProgress size={48} sx={{ color: "#17324d" }} />
+        <Box className="dashboard-loading">
+          <CircularProgress size={48} className="dashboard-loading-spinner" />
         </Box>
       ) : analytics ? (
-        <Box sx={{ display: "grid", gap: 2.5 }}>
+        <Box className="dashboard-charts-grid">
           <DashboardChartCard
             title="Branch Creation Trends"
             subtitle="Growth trajectory and timeline distribution"
@@ -369,24 +361,30 @@ export default function BranchDashboard() {
             })}
           >
             <Box sx={{ width: "100%" }}>
-              <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1, mb: 1.5 }}>
-                <Typography variant="subtitle2" fontWeight={700} sx={{ flex: 1, color: "text.secondary" }}>
-                  Granularity </Typography>
-                <ToggleButtonGroup size="small" exclusive value={creationTrendsLevel}
+              <Box className="dashboard-trend-controls">
+                <Typography variant="subtitle2" fontWeight={700} className="dashboard-trend-label">
+                  Granularity
+                </Typography>
+                <ToggleButtonGroup size="small" exclusive
+                  value={creationTrendsLevel}
                   onChange={(_, nextLevel: TrendLevel | null) => {
                     if (nextLevel) setCreationTrendsLevel(nextLevel);
-                  }} >
-                  <ToggleButton value="yearly" sx={{ px: 1.5, py: 0.25, fontSize: "0.75rem" }}>Yearly</ToggleButton>
-                  <ToggleButton value="monthly" sx={{ px: 1.5, py: 0.25, fontSize: "0.75rem" }}>Monthly</ToggleButton>
-                  <ToggleButton value="weekly" sx={{ px: 1.5, py: 0.25, fontSize: "0.75rem" }}>Weekly</ToggleButton>
-                  <ToggleButton value="daily" sx={{ px: 1.5, py: 0.25, fontSize: "0.75rem" }}>Daily</ToggleButton>
+                  }}
+                  className="dashboard-trend-toggle"
+                >
+                  <ToggleButton value="yearly">Yearly</ToggleButton>
+                  <ToggleButton value="monthly">Monthly</ToggleButton>
+                  <ToggleButton value="weekly">Weekly</ToggleButton>
+                  <ToggleButton value="daily">Daily</ToggleButton>
                 </ToggleButtonGroup>
                 {creationTrendsLevel === "weekly" && (
-                  <FormControl size="small" sx={{ minWidth: 140 }}>
-                    <InputLabel sx={{ fontSize: "0.8rem" }}>Month</InputLabel>
-                    <Select value={weeklySelectedMonth || currentMonth}
-                      label="Month" sx={{ fontSize: "0.8rem" }}
-                      onChange={event => setWeeklySelectedMonth(event.target.value)} >
+                  <FormControl size="small" className="dashboard-month-select">
+                    <InputLabel className="dashboard-month-label">Month</InputLabel>
+                    <Select
+                      value={weeklySelectedMonth || currentMonth}
+                      label="Month" className="dashboard-month-input"
+                      onChange={event => setWeeklySelectedMonth(event.target.value)}
+                    >
                       {availableMonths.map(item => (
                         <MenuItem key={item} value={item} sx={{ fontSize: "0.8rem" }}> {dayjs(item).format("MMMM YYYY")} </MenuItem>
                       ))}
@@ -395,14 +393,14 @@ export default function BranchDashboard() {
                 )}
               </Box>
               {creationTrendsLoading ? (
-                <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", py: 10 }}>
-                  <CircularProgress size={48} sx={{ color: "#17324d" }} />
+                <Box className="dashboard-loading">
+                  <CircularProgress size={48} className="dashboard-loading-spinner" />
                 </Box>
               ) : creationTrendsError ? (
                 <Typography color="error" textAlign="center" py={5}> {creationTrendsError} </Typography>
               ) : !creationTrendsData?.trends?.length ? (
-                <Typography color="text.secondary" textAlign="center" py={5}> 
-                No creation trend data available for the selected period. </Typography>
+                <Typography color="text.secondary" textAlign="center" py={5}>
+                  No creation trend data available for the selected period. </Typography>
               ) : (
                 <ColumnChart
                   title="Branch Creation Trends"
@@ -415,7 +413,7 @@ export default function BranchDashboard() {
             </Box>
           </DashboardChartCard>
 
-          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", lg: "repeat(2, minmax(0, 1fr))" }, gap: 2.5 }}>
+          <Box className="dashboard-two-column-grid">
             <DashboardChartCard
               title="Branches by Organization"
               subtitle="Branch distribution across parent organizations"
