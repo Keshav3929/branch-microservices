@@ -419,7 +419,8 @@ export default function BranchManagement() {
               <Box className="branch-stat-grid">
                 {tiles.map(([id, label, count, classType, icon]) => (
                   <Paper key={id}
-                    className={`stat-card ${classType} ${selectedTile === id && id !== "total" ? "branch-stat-selected" : ""
+                    className={`stat-card ${classType} ${selectedTile === id
+                      && id !== "total" ? "branch-stat-selected" : ""
                       }`}
                     elevation={0} onClick={() => pickStatus(id)}
                   >
@@ -491,36 +492,50 @@ export default function BranchManagement() {
       </SpeedDial>
       <Menu open={!!excelMenu} onClose={() => setExcelMenu(null)}
         anchorReference="anchorPosition" anchorPosition={excelMenu ?? undefined}>
-        <MenuItem onClick={() => { setExcelMenu(null); void handleDownloadTemplate(); }}>
+        <MenuItem onClick={() => {
+          setExcelMenu(null);
+          void handleDownloadTemplate();
+        }}>
           Download Template
         </MenuItem>
-        <MenuItem onClick={() => { setExcelMenu(null); exportBranchExcel(branches, optionsData, users); }}>
+        <MenuItem onClick={() => {
+          setExcelMenu(null);
+          exportBranchExcel(branches, optionsData, users);
+        }}>
           Download All Branch Records
         </MenuItem>
       </Menu>
 
       <BranchExcelDialogs
-        uploadOpen={uploadConfirmOpen} selectedFiles={selectedFiles}
+        uploadOpen={uploadConfirmOpen}
+        selectedFiles={selectedFiles}
         onCloseUpload={() => setUploadConfirmOpen(false)}
         onSendFiles={() => void sendSelectedFiles()}
-        importState={importState} optionFields={optionFields}
+        importState={importState}
+        optionFields={optionFields}
         onCloseImport={() => setImportState(s => ({ ...s, open: false }))}
         onDownloadErrors={() => downloadInvalidRows(importState.invalidRows, optionFields)}
         onSaveImport={() => void saveValidExcelRowsHandler()}
       />
       <AddForm
-        open={addOpen} onClose={() => setAddOpen(false)}
-        onSuccess={handleSaveSuccess} optionsData={optionsData}
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        onSuccess={handleSaveSuccess}
+        optionsData={optionsData}
       />
       <UpdateForm
         key={editBranch?.id ?? "closed"}
-        open={!!editBranch} branch={editBranch}
-        onClose={() => setEditBranch(null)} onSuccess={handleUpdateSuccess}
+        open={!!editBranch}
+        branch={editBranch}
+        onClose={() => setEditBranch(null)}
+        onSuccess={handleUpdateSuccess}
         optionsData={optionsData}
       />
       <BranchHistoryDialog
-        branch={viewBranch} onClose={() => setViewBranch(null)}
-        optionsData={optionsData} users={users}
+        branch={viewBranch}
+        onClose={() => setViewBranch(null)}
+        optionsData={optionsData}
+        users={users}
       />
 
       <Dialog open={deleteId !== null} onClose={() => setDeleteId(null)}>

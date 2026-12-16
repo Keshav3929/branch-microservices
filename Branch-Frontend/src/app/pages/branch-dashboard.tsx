@@ -299,10 +299,19 @@ export default function BranchDashboard() {
         Failed to load dashboard data. Please try again.</Alert>}
 
       <DashboardStatTiles
-        total={globalCounts.total} active={globalCounts.active} inactive={globalCounts.inactive}
-        activeStatusFilter={activeTileStatus} onTileClick={handleTileClick} />
-      <DashboardFilterBar filters={filters} appliedFilters={appliedFilters} setFilters={setFilters}
-        onApply={handleApplyFilters} onReset={handleResetFilters} optionsData={optionsData} />
+        total={globalCounts.total}
+        active={globalCounts.active}
+        inactive={globalCounts.inactive}
+        activeStatusFilter={activeTileStatus}
+        onTileClick={handleTileClick} />
+
+      <DashboardFilterBar
+        filters={filters}
+        appliedFilters={appliedFilters}
+        setFilters={setFilters}
+        onApply={handleApplyFilters}
+        onReset={handleResetFilters}
+        optionsData={optionsData} />
       {appliedChips.length > 0 && (
         <Paper elevation={0} className="dashboard-applied-filters">
           <Stack direction="row" spacing={1.5} alignItems="center" useFlexGap flexWrap="wrap">
@@ -326,14 +335,12 @@ export default function BranchDashboard() {
             <Stack direction="row" spacing={0.5} alignItems="center">
               <Button size="small" variant="text"
                 startIcon={<FileDownloadIcon fontSize="small" />}
-                onClick={handleExportDashboard} className="dashboard-action-button"
-              >
+                onClick={handleExportDashboard} className="dashboard-action-button">
                 Export ({totalFilteredCount})
               </Button>
               <Button size="small" variant="text" color="error"
                 onClick={handleResetFilters}
-                className="dashboard-action-button dashboard-clear-button"
-              >
+                className="dashboard-action-button dashboard-clear-button">
                 Clear All
               </Button>
             </Stack>

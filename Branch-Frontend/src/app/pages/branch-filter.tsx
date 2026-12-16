@@ -27,7 +27,7 @@ interface SearchFormProps {
   renderChips?: (chips: FilterChip[]) => React.ReactNode;
   renderBelowFilters?: React.ReactNode;
   onRemoveChip?: (chip: FilterChip) => void;
- onDownloadExcel?: (event: React.MouseEvent<HTMLButtonElement>) => void;
+  onDownloadExcel?: (event: React.MouseEvent<HTMLButtonElement>) => void;
 }
 
 export default function SearchForm({
@@ -37,8 +37,10 @@ export default function SearchForm({
   const [errors, setErrors] = useState<Record<DateKey, string>>({ createdDateFrom: "", createdDateTo: "" });
   const [draftSearch, setDraftSearch] = useState(filters.search);
   const [showClear, setShowClear] = useState(false);
-  const updateFilters = (patch: Partial<BranchFilters>) => setFilters((prev) => ({ ...prev, ...patch }));
-  const setError = (field: DateKey, message: string) => setErrors((prev) => ({ ...prev, [field]: message }));
+  const updateFilters = (patch: Partial<BranchFilters>) =>
+    setFilters((prev) => ({ ...prev, ...patch }));
+  const setError = (field: DateKey, message: string) =>
+    setErrors((prev) => ({ ...prev, [field]: message }));
   const handleClearSearch = () => {
     setDraftSearch("");
     updateFilters({ search: "" });
@@ -56,16 +58,22 @@ export default function SearchForm({
   };
   const datePicker = (field: DateKey, label: string) => (
     <DatePicker
-      label={label} value={dates[field]} format="DD-MM-YYYY" views={["year", "month", "day"]} openTo="day" maxDate={today()}
+      label={label} value={dates[field]}
+      format="DD-MM-YYYY" views={["year", "month", "day"]}
+      openTo="day" maxDate={today()}
       minDate={field === "createdDateTo" ? fromDate ?? undefined : undefined}
       onChange={(date) => updateDate(field, date)}
-      onError={(reason) => { if (!reason) setError(field, ""); else if (pickerErrors[reason]) setError(field, pickerErrors[reason]); }}
+      onError={(reason) => {
+        if (!reason) setError(field, ""); else if (pickerErrors[reason])
+          setError(field, pickerErrors[reason]);
+      }}
       slotProps={{
         actionBar: { actions: ["today"], sx: { m: 0, p: 0.5 } },
         popper: { sx: popperSx },
         textField: {
           size: "small", fullWidth: true, error: !!errors[field], helperText: errors[field],
-          onKeyDown: dateKeyDown, onBlur: (e) => validateTypedDate(field, e.currentTarget.querySelector("input")?.value ?? "")
+          onKeyDown: dateKeyDown, onBlur: (e) =>
+            validateTypedDate(field, e.currentTarget.querySelector("input")?.value ?? "")
         },
         day: (ownerState) => ({ sx: { opacity: ownerState.day.isAfter(today(), "day") ? 0.4 : 1 } }),
       }}
@@ -78,40 +86,66 @@ export default function SearchForm({
 
   return (
     <Box sx={{ minWidth: 0 }}>
-      <Paper elevation={0} sx={{ p: { xs: 1, sm: 1.5 }, mb: 1, borderRadius: 2.5, border: "1px solid", borderColor: "divider" }}>
+      <Paper elevation={0}
+        sx={{
+          p: { xs: 1, sm: 1.5 }, mb: 1, borderRadius: 2.5, border: "1px solid",
+          borderColor: "divider"
+        }}>
         <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
-          <Box sx={{ width: 42, height: 42, borderRadius: 2, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: "primary.main", color: "primary.contrastText" }}><TuneIcon /></Box>
+          <Box sx={{
+            width: 42, height: 42, borderRadius: 2, display: "flex", alignItems: "center",
+            justifyContent: "center", bgcolor: "primary.main", color: "primary.contrastText"
+          }}><TuneIcon /></Box>
           <Box>
             <Typography variant="h6" sx={{ fontWeight: 700 }}>Search Filters</Typography>
-            <Typography variant="body2" color="text.secondary">Find branches by keyword, creation date, or other criteria.</Typography>
+            <Typography variant="body2" color="text.secondary">
+              Find branches by keyword, creation date, or other criteria.</Typography>
           </Box>
         </Stack>
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "minmax(0, 1fr) minmax(0, 1fr)" }, gap: 2, alignItems: "stretch", minWidth: 0 }}>
+        <Box sx={{
+          display: "grid", gridTemplateColumns: { xs: "1fr", md: "minmax(0, 1fr) minmax(0, 1fr)" },
+          gap: 2, alignItems: "stretch", minWidth: 0
+        }}>
           <Card variant="outlined" sx={{ borderRadius: 3, borderColor: "divider", minWidth: 0 }}>
             <CardContent sx={{ p: { xs: 1, sm: 1.5 }, "&:last-child": { pb: 1.5 } }}>
               <Box sx={{ mb: 1 }}>
                 <MultiSelectAutoComplete
-                  label="Search Branch Code / Name" placeholder="Type branch code or select branch name..."
-                  options={[]} value={draftSearch} disableSuggestions inputValue={draftSearch}
+                  label="Search Branch Code / Name"
+                  placeholder="Type branch code or select branch name..."
+                  options={[]} value={draftSearch}
+                  disableSuggestions inputValue={draftSearch}
                   onInputChange={(text) => setDraftSearch(text)} freeSolo disableClearable
-                  onMouseEnter={() => setShowClear(true)} onMouseLeave={() => setShowClear(false)}
+                  onMouseEnter={() => setShowClear(true)}
+                  onMouseLeave={() => setShowClear(false)}
                   endAdornment={
                     <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
                       <Tooltip title="Clear search"><IconButton size="small" onClick={handleClearSearch}
                         sx={{
-                          color: "#64748b", "&:hover": { color: "#d32f2f", bgcolor: "rgba(211, 47, 47, 0.08)" }, visibility: draftSearch && showClear ? "visible" : "hidden",
-                          opacity: draftSearch && showClear ? 1 : 0, pointerEvents: draftSearch && showClear ? "auto" : "none", transition: "opacity 0.15s, visibility 0.15s", minWidth: 32
+                          color: "#64748b", "&:hover": { color: "#d32f2f", bgcolor: "rgba(211, 47, 47, 0.08)" },
+                          visibility: draftSearch && showClear ? "visible" : "hidden",
+                          opacity: draftSearch && showClear ? 1 : 0, pointerEvents: draftSearch && showClear ? "auto" : "none",
+                          transition: "opacity 0.15s, visibility 0.15s", minWidth: 32
                         }}>
                         <ClearIcon sx={{ fontSize: 20 }} /></IconButton></Tooltip>
                       <Tooltip title="Search"><IconButton size="small" onClick={onSearchSubmit}>
-                        <SearchIcon sx={{ color: "#fff", bgcolor: "#0f172a", width: 32, height: 32, borderRadius: "50%", p: 0.75 }} /></IconButton></Tooltip>
+                        <SearchIcon sx={{
+                          color: "#fff", bgcolor: "#0f172a", width: 32, height: 32,
+                          borderRadius: "50%", p: 0.75
+                        }} />
+                      </IconButton></Tooltip>
                     </Box>
                   }
                   onChange={(val) => {
-                    const text = val == null ? "" : Array.isArray(val) ? "" : typeof val === "object" ? (val as { name?: string }).name ?? "" : String(val);
+                    const text = val == null ? "" : Array.isArray(val) ? "" : typeof val === "object"
+                      ? (val as { name?: string }).name ?? "" : String(val);
                     setDraftSearch(text);
                   }}
-                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); onSearchSubmit(); (e.target as HTMLElement).blur(); } }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault(); e.stopPropagation();
+                      onSearchSubmit(); (e.target as HTMLElement).blur();
+                    }
+                  }}
                 />
               </Box>
               <Box sx={{ ...gridStyle, mb: 1.5 }}>
@@ -129,7 +163,10 @@ export default function SearchForm({
                         value={options.filter((o) => selected.includes(optId(o)))}
                         onChange={(val) => {
                           const ids = toIds(val);
-                          updateFilters({ [key]: ["organizationId", "regionId", "countryId", "branchType", "status"].includes(key) ? ids.map(String) : ids } as Partial<BranchFilters>);
+                          updateFilters({
+                            [key]: ["organizationId", "regionId", "countryId", "branchType", "status"]
+                              .includes(key) ? ids.map(String) : ids
+                          } as Partial<BranchFilters>);
                         }}
                       />
                     );
@@ -142,17 +179,25 @@ export default function SearchForm({
         </Box>
       </Paper>
 
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "minmax(0, 1.5fr) minmax(0, 1fr)" }, gap: 2, mt: 1, mb: 2 }}>
-        <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} justifyContent="center" alignItems={{ xs: "stretch", sm: "center" }}>
-          <Button variant="contained" startIcon={<SearchIcon />} onClick={() => onApply({ ...filters, search: draftSearch.trim() })}
+      <Box sx={{
+        display: "grid", gridTemplateColumns:
+          { xs: "1fr", md: "minmax(0, 1.5fr) minmax(0, 1fr)" }, gap: 2, mt: 1, mb: 2
+      }}>
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}
+          justifyContent="center" alignItems={{ xs: "stretch", sm: "center" }}>
+          <Button variant="contained" startIcon={<SearchIcon />}
+            onClick={() => onApply({ ...filters, search: draftSearch.trim() })}
             sx={{ bgcolor: "#17324d", "&:hover": { bgcolor: "#0f2032" } }}>Apply Filters</Button>
-          <Button variant="contained" startIcon={<FilterListIcon />} onClick={() => setShowMoreFilters((prev) => !prev)}>
+          <Button variant="contained" startIcon={<FilterListIcon />} onClick={() =>
+            setShowMoreFilters((prev) => !prev)}>
             {showMoreFilters ? "Less Filters" : "More Filters"}</Button>
-          <Button variant="contained" color="warning" startIcon={<ResetIcon />} onClick={onReset}>Reset</Button>
+          <Button variant="contained" color="warning" startIcon={<ResetIcon />}
+            onClick={onReset}>Reset</Button>
         </Stack>
       </Box>
       {renderChips ? renderChips(chips) : (
-        <Paper elevation={0} sx={{ mt: 2, p: 1.5, bgcolor: "#fff", border: "1px solid #e2e8f0", borderRadius: 2 }}>
+        <Paper elevation={0}
+          sx={{ mt: 2, p: 1.5, bgcolor: "#fff", border: "1px solid #e2e8f0", borderRadius: 2 }}>
           <Stack direction="row" alignItems="center" spacing={2}>
             <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" sx={{ flex: 1, minWidth: 0 }}>
               {chips.map(chip => (

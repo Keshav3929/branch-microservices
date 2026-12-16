@@ -118,7 +118,8 @@ export function BranchExcelDialogs({
                   <Box sx={{ flex: 1, minWidth: 0 }}>
                     <Typography sx={{ overflowWrap: "anywhere" }}>{file.name}</Typography>
                     <Typography variant="caption" color="text.secondary">
-                      {(file.size / (1024 * 1024)).toFixed(2)} MB · {/\.xlsx$/i.test(file.name) ? "Branch data" : "Supporting document"}
+                      {(file.size / (1024 * 1024)).toFixed(2)} MB · {/\.xlsx$/i.test(file.name)
+                        ? "Branch data" : "Supporting document"}
                     </Typography>
                   </Box>
                 </Stack>
@@ -126,7 +127,8 @@ export function BranchExcelDialogs({
             ))}
           </Stack>
           <Alert severity="info" sx={{ mt: 2 }}>
-            XLSX files provide branch rows for validation. PDF and DOCX files are listed as supporting documents but are not stored by the current JSON-only API.
+            XLSX files provide branch rows for validation.
+            PDF and DOCX files are listed as supporting documents but are not stored by the current JSON-only API.
           </Alert>
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>
