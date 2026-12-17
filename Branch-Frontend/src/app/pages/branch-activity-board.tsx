@@ -1,38 +1,39 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
-  Typography, Box, IconButton, Tooltip, Button, Dialog, DialogActions,
-  DialogContent, DialogContentText, DialogTitle, SpeedDial, SpeedDialAction,
-  Paper, Stack, Card, Menu, MenuItem
+  Typography, Box, IconButton, Tooltip, Button, SpeedDial, SpeedDialAction,
+  Stack, Menu, MenuItem
 } from "@mui/material";
 import {
   List as ListIcon, UploadFile as UploadFileIcon, Download as DownloadIcon,
-  Add as AddIcon, Cancel as CancelIcon, Storage as StorageIcon,
-  CheckCircle as CheckCircleIcon, Edit as EditIcon, Delete as DeleteIcon,
+  Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon,
   Visibility as VisibilityIcon, Domain as DomainIcon, Refresh as RefreshIcon
 } from "@mui/icons-material";
-import type { MRT_Row, MRT_ColumnDef, MRT_PaginationState, MRT_SortingState } from "material-react-table";
+import type { MRT_ColumnDef, MRT_PaginationState, MRT_SortingState } from "material-react-table";
 import SearchForm from "./branch-filter";
 import BranchHistoryDialog from "./branch-history";
 import AddForm from "./add-form";
 import UpdateForm from "./update-form";
 import BranchHeader from "../../components/Header";
-import DataTable, { StatusPill } from "../../components/Table";
+import DataTable from "../../components/Table";
 import { showSuccess, showError } from "../../components/SweetAlert";
 import { useAppDispatch, useAppSelector } from "../../redux/store";
 import { fetchBranches, setBranchLocally, removeBranchLocally } from "../../redux/branchSlice";
 import { fetchDropdownOptions, fetchUsers, invalidateAnalytics, selectDropdownOptions, selectUsers } from "../../redux/cacheSlice";
-import { deleteBranch, EMPTY_OPTIONS, getSession, getCounts, getUserName, getErrorMessage, type Counts } from "../branchApi";
+import { deleteBranch, EMPTY_OPTIONS, getSession, getCounts, getErrorMessage, type Counts } from "../branchApi";
 import {
-  branchBodyProps, branchHeadProps, removeFilterChip,
-  same, sameActual, getOptionFields, createFilters, exportBranchExcel,
+  removeFilterChip, same, sameActual, getOptionFields, createFilters, exportBranchExcel,
   createMode, createInitialModes, PAGE_SIZE, EMPTY_COUNTS,
   type BranchFilters, type FilterChip, type Tile, type Scope, type ModeState
 } from "../branchUtils";
-import {
-  EMPTY_IMPORT, processExcelFile, saveValidExcelRows, downloadTemplate, downloadInvalidRows,
-  BranchExcelDialogs, type ImportState
-} from "../branchExcel";
 import type { Branch } from "../../types/BranchSchema";
+import { createActivityBoardColumns } from "../branchTableColumns";
+import PageHeader from "../../components/PageHeader";
+import StatTiles from "../../components/StatTiles";
+import ConfirmationDialog from "../../components/ConfirmationDialog";
+import {
+  BranchExcelDialogs, EMPTY_IMPORT, type ImportState, processExcelFile,
+  saveValidExcelRows, downloadTemplate, downloadInvalidRows,
+} from "../../components/ExcelHandler";
 
 export default function BranchManagement() {
   const dispatch = useAppDispatch();
@@ -285,60 +286,12 @@ export default function BranchManagement() {
   const handleDownloadTemplate = () =>
     downloadTemplate().catch(() => showError("Error!", "Failed to download branch template."));
 
-  const columns: MRT_ColumnDef<Branch>[] = [
-    {
-      accessorKey: "branchCode", header: "Branch Code", size: 100, enableSorting: true,
-      Cell: ({ row }: { row: MRT_Row<Branch> }) => (
-        <Button variant="text" size="small" onClick={() => setViewBranch(row.original)}
-          sx={{
-            textTransform: "none", fontWeight: 600, minWidth: 0, p: 0, color: "primary.main",
-            "&:hover": { textDecoration: "underline", bgcolor: "transparent" }
-          }}
-        > {row.original.branchCode}
-        </Button>
-      )
-    },
-    { accessorKey: "branchName", header: "Branch Name", size: 160, enableSorting: true },
-    {
-      id: "organizationId", header: "Organization", size: 140,
-      accessorFn: (row: Branch) => optionsData.organizations.find(x => Number(x.id) === Number(row.organizationId))?.name
-    },
-    { accessorKey: "branchType", header: "Branch Type", enableSorting: true },
-    {
-      id: "regionId", header: "Region", size: 100,
-      accessorFn: (row: Branch) => optionsData.regions.find(x => Number(x.id) === Number(row.regionId))?.name
-    },
-    {
-      id: "cityId", header: "City", size: 150,
-      accessorFn: (row: Branch) => optionsData.cities.find(x => Number(x.id) === Number(row.cityId))?.name
-    },
-    { accessorKey: "mobile", header: "Mobile", size: 150 },
-    { accessorKey: "email", header: "Email", size: 230 },
-    {
-      accessorKey: "status", header: "Status", size: 130,
-      Cell: ({ row }: { row: MRT_Row<Branch> }) => <StatusPill active={!!row.original.status} />
-    },
-    {
-      id: "createdBy", header: "Created By", size: 100,
-      accessorFn: (row: Branch) => getUserName(row.createdBy, users)
-    },
-    { accessorKey: "createdAt", header: "Created At", size: 200, enableSorting: true },
-    {
-      id: "updatedBy", header: "Updated By", size: 100,
-      accessorFn: (row: Branch) => getUserName(row.updatedBy, users)
-    },
-    { accessorKey: "updatedAt", header: "Updated At", size: 200 }
-  ].map(column => ({
-    ...column, enableSorting: column.enableSorting ?? false,
-    muiTableHeadCellProps: branchHeadProps, muiTableBodyCellProps: branchBodyProps
-  }));
+  const columns = useMemo<MRT_ColumnDef<Branch>[]>(
+    () => createActivityBoardColumns(optionsData, users, setViewBranch),
+    [optionsData, users, setViewBranch]
+  );
 
   const displayCounts = counts[scope];
-  const tiles = [
-    ["total", "Total Branches", displayCounts.total, "stat-card-total", <StorageIcon />],
-    ["active", "Active", displayCounts.active, "stat-card-active", <CheckCircleIcon />],
-    ["inactive", "Inactive", displayCounts.inactive, "stat-card-inactive", <CancelIcon />]
-  ] as const;
 
   const rowActions = (branch: Branch) => (
     <Stack direction="row" spacing={0.5}>
@@ -369,26 +322,20 @@ export default function BranchManagement() {
   return (
     <div className="branch-content-wrap">
       <BranchHeader />
-      <Card elevation={0} className="branch-page-header">
-        <Stack direction="row" spacing={1.5} alignItems="center">
-          <Box className="branch-page-header-icon">
-            <DomainIcon sx={{ fontSize: 24 }} />
-          </Box>
-          <Box>
-            <Typography variant="h5" className="branch-page-title">
-              Branch Master
-            </Typography>
-            <Typography variant="body2" className="branch-page-description">
-              Manage branches, monitor operations, and organizational hierarchy
-            </Typography>
-          </Box>
-        </Stack>
-        <Tooltip title="Reload Branch Page">
-          <IconButton size="small" onClick={handleReload} className="branch-reload-button">
-            <RefreshIcon sx={{ fontSize: 20, color: "#17324d" }} />
-          </IconButton>
-        </Tooltip>
-      </Card>
+      <PageHeader
+        icon={<DomainIcon sx={{ fontSize: 24 }} />}
+        title="Branch Master"
+        description="Manage branches, monitor operations, and organizational hierarchy"
+        actions={
+          <Tooltip title="Reload Branch Page">
+            <IconButton size="small"
+              onClick={handleReload}
+              className="branch-reload-button">
+              <RefreshIcon sx={{ fontSize: 20, color: "#17324d" }} />
+            </IconButton>
+          </Tooltip>
+        }
+      />
 
       <div className="dashboard-top-grid">
         <SearchForm
@@ -409,36 +356,31 @@ export default function BranchManagement() {
               <Stack direction="row" spacing={1} sx={{ mb: 1.5 }}>
                 {(["all", "date"] as const).map(id => (
                   <Button key={id} size="small"
-                    variant={scope === id ? "contained" : "outlined"} onClick={() => switchScope(id)}
+                    variant={scope === id ? "contained" : "outlined"}
+                    onClick={() => switchScope(id)}
                     className={`branch-scope-button ${scope === id ? "branch-scope-button-active" : ""}`}
                   >
                     {id === "all" ? "Since Beginning" : "By Chosen Date"}
                   </Button>
                 ))}
               </Stack>
-              <Box className="branch-stat-grid">
-                {tiles.map(([id, label, count, classType, icon]) => (
-                  <Paper key={id}
-                    className={`stat-card ${classType} ${selectedTile === id
-                      && id !== "total" ? "branch-stat-selected" : ""
-                      }`}
-                    elevation={0} onClick={() => pickStatus(id)}
-                  >
-                    <span className="stat-label">{icon} {label}</span>
-                    <span className="stat-count">{count}</span>
-                  </Paper>
-                ))}
-              </Box>
+              <StatTiles
+                counts={displayCounts}
+                selectedTile={selectedTile}
+                onTileClick={pickStatus}
+              />
             </Box>
           }
         />
       </div>
+
       {error && <p>{error}</p>}
+
       <DataTable<Branch>
         data={branches}
         columns={columns}
         getRowId={(branch: Branch) => String(branch.id)}
-        pageSize={PAGE_SIZE} loading={loading}
+        loading={loading}
         serverSide={{
           rowCount: totalElements,
           pagination, sorting,
@@ -447,13 +389,16 @@ export default function BranchManagement() {
         }}
         renderTopToolbarCustomActions={() => (
           <Box sx={{ display: "flex", justifyContent: "flex-end", width: "100%", px: 1, py: 1 }}>
-            <Typography variant="subtitle1" fontWeight={700}> Branches found: {totalElements} </Typography>
+            <Typography variant="subtitle1" fontWeight={700}>
+              Branches found: {totalElements}
+            </Typography>
           </Box>
         )}
         emptyMessage="No branches found matching the current criteria"
         enableRowActions
         renderRowActions={rowActions}
       />
+
       <input
         ref={excelInputRef} hidden multiple
         type="file" accept=".pdf,.docx,.xlsx"
@@ -462,6 +407,7 @@ export default function BranchManagement() {
           e.target.value = "";
         }}
       />
+
       <SpeedDial
         ariaLabel="Branch actions"
         icon={<ListIcon />} open={dialOpen}
@@ -490,6 +436,7 @@ export default function BranchManagement() {
           />
         )}
       </SpeedDial>
+
       <Menu open={!!excelMenu} onClose={() => setExcelMenu(null)}
         anchorReference="anchorPosition" anchorPosition={excelMenu ?? undefined}>
         <MenuItem onClick={() => {
@@ -538,23 +485,17 @@ export default function BranchManagement() {
         users={users}
       />
 
-      <Dialog open={deleteId !== null} onClose={() => setDeleteId(null)}>
-        <DialogTitle sx={{ fontWeight: 700 }}>Confirm Delete</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            Are you sure you want to delete this branch? This action cannot be undone.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions sx={{ p: 2 }}>
-          <Button color="primary" variant="contained" onClick={() => setDeleteId(null)}>
-            Cancel
-          </Button>
-          <Button color="error" variant="contained"
-            disabled={deleteId === null} onClick={() => void handleDelete(deleteId!)}>
-            Delete
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <ConfirmationDialog
+        open={deleteId !== null}
+        onClose={() => setDeleteId(null)}
+        title="Confirm Delete"
+        message="Are you sure you want to delete this branch? This action cannot be undone."
+        confirmText="Delete"
+        cancelText="Cancel"
+        confirmColor="error"
+        confirmDisabled={deleteId === null}
+        onConfirm={() => void handleDelete(deleteId!)}
+      />
     </div>
   );
 }

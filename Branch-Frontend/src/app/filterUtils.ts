@@ -38,14 +38,20 @@ export function validateDateRange(field: DateKey, date: Dayjs | null, dates: Rec
   if (!date) return "";
   if (!date.isValid()) return pickerErrors.invalidDate;
   if (date.isAfter(today(), "day")) return pickerErrors.maxDate;
-  if (field === "createdDateFrom" && dates.createdDateTo && date.isAfter(dates.createdDateTo, "day")) return "From date cannot be after To date";
-  if (field === "createdDateTo" && dates.createdDateFrom && date.isBefore(dates.createdDateFrom, "day")) return pickerErrors.minDate;
+  if (field === "createdDateFrom" && dates.createdDateTo && date.isAfter(dates.createdDateTo, "day"))
+    return "From date cannot be after To date";
+  if (field === "createdDateTo" && dates.createdDateFrom && date.isBefore(dates.createdDateFrom, "day"))
+    return pickerErrors.minDate;
   return "";
 }
 
 export const DASHBOARD_QUICK_RANGES = [
-  ["today", "Today"], ["7days", "7 Days"], ["30days", "30 Days"],
-  ["thisMonth", "This Month"], ["thisYear", "This Year"], ["all", "All Time"],
+  ["today", "Today"],
+  ["7days", "7 Days"],
+  ["30days", "30 Days"],
+  ["thisMonth", "This Month"],
+  ["thisYear", "This Year"],
+  ["all", "All Time"],
 ] as const;
 
 export function getQuickRangeDates(range: (typeof DASHBOARD_QUICK_RANGES)[number][0], now = dayjs()): { from: string; to: string } {

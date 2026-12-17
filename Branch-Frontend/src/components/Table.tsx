@@ -66,10 +66,16 @@ function TruncatedCell({ title, width, children }: { title: string; width: numbe
 
     return (
         <Tooltip title={overflowing ? title : ""} placement="top" arrow enterDelay={200}>
-            <Box ref={ref} onMouseEnter={check} sx={{
-                display: "block", maxWidth: Math.max(width - CELL_PADDING, 40), overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-                "& > *": { whiteSpace: "nowrap !important", overflowWrap: "normal !important", overflow: "hidden !important", textOverflow: "ellipsis !important" }
-            }}
+            <Box
+                ref={ref}
+                onMouseEnter={check}
+                sx={{
+                    display: "block", maxWidth: Math.max(width - CELL_PADDING, 40), overflow: "hidden", textOverflow: "ellipsis",
+                    whiteSpace: "nowrap", "& > *": {
+                        whiteSpace: "nowrap !important", overflowWrap: "normal !important",
+                        overflow: "hidden !important", textOverflow: "ellipsis !important"
+                    }
+                }}
             >
                 {children}
             </Box>
@@ -127,7 +133,10 @@ function DataTable<TData extends object>({
         muiSearchTextFieldProps: {
             onFocus: () => setSearchFocused(true),
             onBlur: () => setSearchFocused(false),
-            sx: { minWidth: 300, width: 300, "& .MuiInputAdornment-root": { visibility: searchFocused ? "visible" : "hidden" } }
+            sx: {
+                minWidth: 300, width: 300, "& .MuiInputAdornment-root":
+                    { visibility: searchFocused ? "visible" : "hidden" }
+            }
         },
         ...(serverSide && {
             manualPagination: true,
@@ -150,9 +159,17 @@ function DataTable<TData extends object>({
     return (
         <>
             {title && (
-                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", px: 2, py: 1.5, bgcolor: "#0f172a", color: "#fff", borderRadius: "4px 4px 0 0" }}>
-                    <Typography fontWeight={700}>{title}</Typography>
-                    <Typography variant="body2">{total} {total === 1 ? "record" : "records"}</Typography>
+                <Box sx={
+                    {
+                        display: "flex", justifyContent: "space-between", alignItems: "center",
+                        px: 2, py: 1.5, bgcolor: "#0f172a", color: "#fff", borderRadius: "4px 4px 0 0"
+                    }}>
+                    <Typography fontWeight={700}>
+                        {title}
+                    </Typography>
+                    <Typography variant="body2">
+                        {total} {total === 1 ? "record" : "records"}
+                    </Typography>
                 </Box>
             )}
             <MaterialReactTable table={table} />

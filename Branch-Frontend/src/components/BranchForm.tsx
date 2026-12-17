@@ -117,10 +117,19 @@ export default function BranchFormFields({ data, set, errOf, onBlur, optionsData
         <Card key={title} variant="outlined" sx={{ mb: 1.5, borderRadius: 2, borderColor: "divider", overflow: "visible" }}>
             <CardContent sx={{ p: 1.5, "&:last-child": { pb: 1.5 } }}>
                 <Stack direction="row" alignItems="center" spacing={1.5} sx={{ mb: 1.5 }}>
-                    <Box sx={{ width: 42, height: 42, borderRadius: 2, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: "primary.main", color: "primary.contrastText", flexShrink: 0 }}>{icon}</Box>
+                    <Box sx={{
+                        width: 42, height: 42, borderRadius: 2, display: "flex", alignItems: "center",
+                        justifyContent: "center", bgcolor: "primary.main", color: "primary.contrastText", flexShrink: 0
+                    }}>
+                        {icon}
+                    </Box>
                     <Box>
-                        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{String(n).padStart(2, "0")}. {title}</Typography>
-                        <Typography variant="body2" color="text.secondary">{sub}</Typography>
+                        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                            {String(n).padStart(2, "0")}. {title}
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary">
+                            {sub}
+                        </Typography>
                     </Box>
                 </Stack>
                 {body}
@@ -135,18 +144,29 @@ export default function BranchFormFields({ data, set, errOf, onBlur, optionsData
             )))}
             {card(5, "Documents & Remarks", "Optional supporting files and additional notes", <AttachFileIcon />, <>
                 <Box sx={{ width: "85%", mx: "auto" }}>
-                    <TextArea label="Remarks" name={`${prefix}remarks`} value={(d.remarks as string) || ""} onChange={e => set({ remarks: e.target.value })} />
+                    <TextArea label="Remarks" name={`${prefix}remarks`} value={(d.remarks as string) || ""}
+                        onChange={e => set({ remarks: e.target.value })} />
                 </Box>
                 <Box sx={{ ...gridStyle, mt: 2 }}>
                     {ATTACHMENTS.map(a => (
-                        <Paper variant="outlined" key={a.key} sx={{ p: 1.5, width: "75%", mx: "auto", boxSizing: "border-box", borderRadius: 2, borderStyle: "dashed", bgcolor: "action.hover" }}>
+                        <Paper variant="outlined" key={a.key} sx={{
+                            p: 1.5, width: "75%", mx: "auto",
+                            boxSizing: "border-box", borderRadius: 2, borderStyle: "dashed", bgcolor: "action.hover"
+                        }}>
                             <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 0.5 }}>
                                 <AttachFileIcon color="primary" fontSize="small" />
-                                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>{a.label}</Typography>
+                                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                                    {a.label}
+                                </Typography>
                             </Stack>
-                            <Typography variant="caption" color="text.secondary" sx={{ mb: 1.5, display: "block" }}>{a.hint}</Typography>
-                            <Attachment label="Choose File" accept={a.accept} onChange={e => attach(a.key, a.max, e)} />
-                            <Typography variant="body2" sx={{ mt: 1.5, overflowWrap: "anywhere" }} color={d[a.key] ? "text.primary" : "text.secondary"}>
+                            <Typography variant="caption" color="text.secondary" sx={{ mb: 1.5, display: "block" }}>
+                                {a.hint}
+                            </Typography>
+                            <Attachment label="Choose File" accept={a.accept}
+                                onChange={e => attach(a.key, a.max, e)} />
+                            <Typography variant="body2"
+                                sx={{ mt: 1.5, overflowWrap: "anywhere" }} color={d[a.key]
+                                    ? "text.primary" : "text.secondary"}>
                                 {(d[a.key] as string) || "No file selected"}
                             </Typography>
                         </Paper>

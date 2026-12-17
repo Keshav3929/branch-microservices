@@ -2,8 +2,9 @@ import dayjs from "dayjs";
 import { DATE_FMT } from "./filterUtils";
 import { utils, writeFile, type WorkBook } from "xlsx-js-style";
 import type { DropdownOptions, DropdownOption, UserOption, BranchSearchRequest } from "./branchApi";
-import { getUserName } from "./branchApi";
+import { getUserName, mandatoryHeaders } from "./branchApi";
 import type { Branch } from "../types/BranchSchema";
+import { excelViewCols } from "./branchTableColumns";
 
 export type { DropdownOption, DropdownOptions } from "./branchApi";
 export type Tile = "total" | "active" | "inactive";
@@ -92,16 +93,49 @@ const toJsonList = (value: unknown) => {
 };
 
 export const initialForm = {
-  branchCode: "", branchName: "", communicationName: "", branchType: "", organizationId: null as number | null,
-  regionId: null as number | null, countryId: null as number | null, stateId: null as number | null, cityId: null as number | null,
-  area: "", zipCode: "", address1: "", address2: "", latitude: "", longitude: "", contactPerson: "",
-  mobile: "", telephone: "", email: "", workingDays: "", workingHoursId: "", departmentIds: "", serviceIds: "",
-  status: true, branchLogo: "", documentPath: "", remarks: "",
+  branchCode: "", branchName: "",
+  communicationName: "",
+  branchType: "",
+  organizationId: null as number | null,
+  regionId: null as number | null,
+  countryId: null as number | null,
+  stateId: null as number | null,
+  cityId: null as number | null,
+  area: "",
+  zipCode: "",
+  address1: "",
+  address2: "",
+  latitude: "",
+  longitude: "",
+  contactPerson: "",
+  mobile: "",
+  telephone: "",
+  email: "",
+  workingDays: "",
+  workingHoursId: "",
+  departmentIds: "",
+  serviceIds: "",
+  status: true,
+  branchLogo: "",
+  documentPath: "",
+  remarks: "",
 };
 
-export const gridStyle = { display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))" }, gap: 2 };
-export const branchHeadProps = { sx: { backgroundColor: "#17324d", color: "#fff", textAlign: "center", "& .Mui-TableHeadCell-Content": { justifyContent: "center" }, "& .MuiTableSortLabel-root, & .MuiTableSortLabel-icon": { color: "#fff !important" } } };
-export const branchBodyProps = { sx: { textAlign: "center", whiteSpace: "normal", wordBreak: "break-word" } };
+export const gridStyle = {
+  display: "grid",
+  gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))" }, gap: 2
+};
+export const branchHeadProps = {
+  sx: {
+    backgroundColor: "#17324d", color: "#fff", textAlign: "center", "& .Mui-TableHeadCell-Content":
+      { justifyContent: "center" }, "& .MuiTableSortLabel-root, & .MuiTableSortLabel-icon": { color: "#fff !important" }
+  }
+};
+export const branchBodyProps = {
+  sx: {
+    textAlign: "center", whiteSpace: "normal", wordBreak: "break-word"
+  }
+};
 
 export function removeFilterChip(filters: BranchFilters, chip: FilterChip): BranchFilters {
   const next: BranchFilters = { ...filters };
@@ -116,8 +150,10 @@ export function removeFilterChip(filters: BranchFilters, chip: FilterChip): Bran
 
 export function getFilterChips(filters: BranchFilters, options: DropdownOptions): FilterChip[] {
   const chips: FilterChip[] = [];
-  if (filters.createdDateFrom) chips.push({ key: "createdDateFrom", value: filters.createdDateFrom, label: `Created From: ${filters.createdDateFrom}` });
-  if (filters.createdDateTo) chips.push({ key: "createdDateTo", value: filters.createdDateTo, label: `Created To: ${filters.createdDateTo}` });
+  if (filters.createdDateFrom)
+    chips.push({ key: "createdDateFrom", value: filters.createdDateFrom, label: `Created From: ${filters.createdDateFrom}` });
+  if (filters.createdDateTo)
+    chips.push({ key: "createdDateTo", value: filters.createdDateTo, label: `Created To: ${filters.createdDateTo}` });
   const configs: { key: keyof BranchFilters; label: string; list: (DropdownOption | string)[] }[] = [
     { key: "organizationId", label: "Organization", list: options.organizations },
     { key: "regionId", label: "Region", list: options.regions },
@@ -128,7 +164,9 @@ export function getFilterChips(filters: BranchFilters, options: DropdownOptions)
   configs.forEach(({ key, label, list }) => {
     const values = (filters[key] as (string | number)[]) ?? [];
     values.forEach((val) => {
-      const match = list.find((item) => (typeof item === "string" ? item.toLowerCase() === String(val).toLowerCase() : String(item.id) === String(val)));
+      const match = list.find((item) => (typeof item === "string"
+        ? item.toLowerCase() === String(val).toLowerCase()
+        : String(item.id) === String(val)));
       const display = match ? (typeof match === "string" ? match : match.name) : val;
       chips.push({ key, value: val, label: `${label}: ${display}` });
     });
@@ -136,21 +174,6 @@ export function getFilterChips(filters: BranchFilters, options: DropdownOptions)
   return chips;
 }
 
-export const viewCols = [
-  ["Branch Code", "branchCode"], ["Branch Name", "branchName"], ["Communication Name", "communicationName"],
-  ["Organization", "organizationId"], ["Branch Type", "branchType"], ["Working Hours", "workingHoursId"],
-  ["Region", "regionId"], ["Country", "countryId"], ["State", "stateId"], ["City", "cityId"],
-  ["Area", "area"], ["Zip Code", "zipCode"], ["Latitude", "latitude"], ["Longitude", "longitude"],
-  ["Address Line 1", "address1"], ["Address Line 2", "address2"], ["Contact Person", "contactPerson"],
-  ["Mobile Number", "mobile"], ["Telephone", "telephone"], ["Email ID", "email"], ["Working Days", "workingDays"],
-  ["Departments", "departmentIds"], ["Services", "serviceIds"], ["Status", "status"],
-  ["Branch Logo", "branchLogo"], ["Supporting Documents", "documentPath"], ["Remarks", "remarks"],
-  ["Created By", "createdBy"], ["Created On", "createdAt"], ["Updated By", "updatedBy"], ["Updated On", "updatedAt"],
-] as const;
-
-export const mandatoryHeaders = new Set([
-  "Branch Code", "Branch Name", "Organization", "Branch Type", "Region", "Country", "State", "City", "Address Line 1", "Status",
-]);
 
 export interface OptionFields {
   organizationId: DropdownOption[];
@@ -235,8 +258,8 @@ export function downloadExcel(rows: Record<string, unknown>[], headers: string[]
 
 export function exportBranchExcel(branches: Branch[], options: DropdownOptions, users: UserOption[] = [], filename = "branches.xlsx", sheetName = "Branches") {
   const optionFields = getOptionFields(options);
-  const rows = branches.map((branch) => Object.fromEntries(viewCols.map(([label, key]) => [label, excelValue(key, branch[key as keyof Branch], optionFields, users)])));
-  downloadExcel(rows, viewCols.map(([label]) => label), filename, sheetName);
+  const rows = branches.map((branch) => Object.fromEntries(excelViewCols.map(([label, key]) => [label, excelValue(key, branch[key as keyof Branch], optionFields, users)])));
+  downloadExcel(rows, excelViewCols.map(([label]) => label), filename, sheetName);
 }
 
 export const createFilters = (status: string[] = ["Active"]): BranchFilters => ({

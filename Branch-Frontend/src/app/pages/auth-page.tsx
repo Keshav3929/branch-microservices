@@ -2,12 +2,14 @@
 import { useState } from "react";
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import { isAxiosError } from "axios";
-import { Alert, Box, Button, CircularProgress, IconButton, InputAdornment, Paper, Stack, Tab, Tabs, TextField, Typography } from "@mui/material";
-import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
-import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
-import VisibilityIcon from "@mui/icons-material/Visibility";
-import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
-import RestartAltIcon from "@mui/icons-material/RestartAlt";
+import {
+    Alert, Box, Button, CircularProgress, IconButton, InputAdornment,
+    Paper, Stack, Tab, Tabs, TextField, Typography
+} from "@mui/material";
+import {
+    LockOutlined as LockOutlinedIcon, PersonOutline as PersonOutlineIcon, Visibility as VisibilityIcon,
+    VisibilityOff as VisibilityOffIcon, RestartAlt as RestartAltIcon,
+} from "@mui/icons-material";
 import { login, register, saveSession, parseApiError } from "../branchApi";
 
 export type Mode = "login" | "register";
@@ -44,7 +46,8 @@ export default function AuthPage() {
     const [visible, setVisible] = useState({ password: false, confirm: false });
     const [busy, setBusy] = useState(false);
     const [banner, setBanner] = useState<Banner | null>(() =>
-        sessionStorage.getItem("switching") === "1" ? { severity: "info", text: "Sign in with a different account, or register a new one." } : null);
+        sessionStorage.getItem("switching") === "1"
+            ? { severity: "info", text: "Sign in with a different account, or register a new one." } : null);
     const isRegister = mode === "register";
     const errors = validateAuth(mode, form);
     const valid = Object.keys(errors).length === 0;
@@ -54,11 +57,21 @@ export default function AuthPage() {
         setTouched(t => ({ ...t, [key]: true }));
         setServerErrors(s => ({ ...s, [key]: undefined }));
     };
+
     const reset = () => {
-        setForm(EMPTY); setTouched({}); setServerErrors({}); setBanner(null);
+        setForm(EMPTY);
+        setTouched({});
+        setServerErrors({});
+        setBanner(null);
         setVisible({ password: false, confirm: false });
     };
-    const switchMode = (next: Mode) => { setMode(next); setTouched({}); setServerErrors({}); setBanner(null); };
+
+    const switchMode = (next: Mode) => {
+        setMode(next);
+        setTouched({});
+        setServerErrors({});
+        setBanner(null);
+    };
 
     const submit = async (event: FormEvent) => {
         event.preventDefault();
@@ -91,7 +104,8 @@ export default function AuthPage() {
                 setBanner({ severity: "error", text: fields.account });
             } else if (Object.keys(fields).length) {
                 setServerErrors(fields);
-            } else { setBanner({ severity: "error", text: message ?? "Something went wrong. Please try again." });
+            } else {
+                setBanner({ severity: "error", text: message ?? "Something went wrong. Please try again." });
             }
         } finally { setBusy(false); }
     };
@@ -123,12 +137,21 @@ export default function AuthPage() {
     };
 
     return (
-        <Box sx={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", px: 2, py: 4, background: "linear-gradient(135deg, #eaf0f8 0%, #f8fafc 55%, #dbe7f3 100%)" }}>
-            <Paper elevation={0} sx={{ width: "100%", maxWidth: 430, p: { xs: 3, sm: 4 }, border: "1px solid #dce5ef", borderRadius: 4, boxShadow: "0 24px 70px rgba(23,50,77,0.12)" }}>
+        <Box sx={{
+            minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center",
+            px: 2, py: 4, background: "linear-gradient(135deg, #eaf0f8 0%, #f8fafc 55%, #dbe7f3 100%)"
+        }}>
+            <Paper elevation={0} sx={{
+                width: "100%", maxWidth: 430, p: { xs: 3, sm: 4 },
+                border: "1px solid #dce5ef", borderRadius: 4, boxShadow: "0 24px 70px rgba(23,50,77,0.12)"
+            }}>
                 <Box sx={{ display: "flex", justifyContent: "center" }}>
-                    <img src="/dreamsol-logo.jpg" alt="Dreamsol Logo" style={{ height: 50, width: "auto", maxWidth: 240, objectFit: "contain", display: "block" }} />
+                    <img src="/dreamsol-logo.jpg" alt="Dreamsol Logo"
+                        style={{ height: 50, width: "auto", maxWidth: 240, objectFit: "contain", display: "block" }} />
                 </Box>
-                <Typography variant="h4" align="center" sx={{ color: "#17324d", fontWeight: 800 }}>Branch Master</Typography>
+                <Typography variant="h4" align="center" sx={{ color: "#17324d", fontWeight: 800 }}>
+                    Branch Master
+                </Typography>
                 <Tabs value={mode} onChange={(_, v: Mode) => switchMode(v)} variant="fullWidth" sx={{ mt: 2 }}>
                     <Tab value="login" label="Sign In" />
                     <Tab value="register" label="Register" />
@@ -142,8 +165,12 @@ export default function AuthPage() {
                     {isRegister && field("confirm", "Confirm password", <LockOutlinedIcon color="action" />, true)}
                     <Stack direction="row" spacing={1.5} sx={{ mt: 1 }}>
                         <Button type="submit" fullWidth variant="contained" disabled={busy || !valid}
-                            sx={{ py: 1.3, borderRadius: 2, textTransform: "none", fontSize: 16, fontWeight: 700, bgcolor: "#17324d", "&:hover": { bgcolor: "#24496b" } }}>
-                            {busy ? <><CircularProgress size={20} color="inherit" sx={{ mr: 1 }} /> Please wait...</> : isRegister ? "Create Account" : "Sign In"}
+                            sx={{
+                                py: 1.3, borderRadius: 2, textTransform: "none", fontSize: 16, fontWeight: 700,
+                                bgcolor: "#17324d", "&:hover": { bgcolor: "#24496b" }
+                            }}>
+                            {busy ? <><CircularProgress size={20} color="inherit" sx={{ mr: 1 }} />
+                                Please wait...</> : isRegister ? "Create Account" : "Sign In"}
                         </Button>
                         <Button variant="outlined" onClick={reset} disabled={busy} startIcon={<RestartAltIcon />}
                             sx={{ py: 1.3, borderRadius: 2, textTransform: "none", fontWeight: 700, flexShrink: 0 }}>
@@ -151,7 +178,10 @@ export default function AuthPage() {
                         </Button>
                     </Stack>
                 </Box>
-                {isRegister && <Typography variant="caption" display="block" align="center" color="text.secondary" sx={{ mt: 2 }}>New accounts get the User role (read-only).</Typography>}
+                {isRegister &&
+                    <Typography variant="caption" display="block" align="center" color="text.secondary" sx={{ mt: 2 }}>
+                        New accounts get the User role (read-only).
+                    </Typography>}
             </Paper>
         </Box>
     );

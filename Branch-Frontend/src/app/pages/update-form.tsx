@@ -1,8 +1,6 @@
 import { useEffect } from "react";
 import { Button, Box, Typography, Chip, Stack } from "@mui/material";
-import BusinessIcon from "@mui/icons-material/Business";
-import ResetIcon from "@mui/icons-material/RestartAlt";
-import EditIcon from "@mui/icons-material/Edit";
+import { RestartAlt as ResetIcon, Edit as EditIcon } from "@mui/icons-material";;
 import { useForm, useWatch } from "react-hook-form";
 import type { Resolver } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
@@ -16,13 +14,21 @@ import type { Branch } from "../../types/BranchSchema";
 
 interface UpdateFormProps { open: boolean; onClose: () => void; onSuccess: (branch: Branch) => void; branch: Branch | null; optionsData: DropdownOptions }
 
-// DB nulls become empty strings so the form never shows placeholder text; every Branch field is kept for the update call
 const toFormValues = (b: Branch) => ({
     ...b,
-    branchCode: b.branchCode ?? "", branchName: b.branchName ?? "", branchType: b.branchType ?? "",
-    communicationName: b.communicationName ?? "", area: b.area ?? "", zipCode: b.zipCode ?? "",
-    address1: b.address1 ?? "", address2: b.address2 ?? "", mobile: b.mobile ?? "", telephone: b.telephone ?? "",
-    email: b.email ?? "", remarks: b.remarks ?? "", branchLogo: b.branchLogo ?? "", documentPath: b.documentPath ?? "",
+    branchCode: b.branchCode ?? "",
+    branchName: b.branchName ?? "",
+    branchType: b.branchType ?? "",
+    communicationName: b.communicationName ?? "",
+    area: b.area ?? "", zipCode: b.zipCode ?? "",
+    address1: b.address1 ?? "",
+    address2: b.address2 ?? "",
+    mobile: b.mobile ?? "",
+    telephone: b.telephone ?? "",
+    email: b.email ?? "",
+    remarks: b.remarks ?? "",
+    branchLogo: b.branchLogo ?? "",
+    documentPath: b.documentPath ?? "",
     workingDays: b.workingDays ?? "",
     departmentIds: parseIdList(b.departmentIds).join(","),
     serviceIds: parseIdList(b.serviceIds).join(","),
@@ -49,7 +55,6 @@ export default function UpdateForm({ open, onClose, onSuccess, branch, optionsDa
     const errOf = (name: string) =>
         (errors as unknown as Record<string, { message?: string }>)[name]?.message;
 
-    // handleSubmit runs the yup schema first; the API is only called when the form is valid.
     const handleUpdate = handleSubmit(async () => {
         if (!isDirty) {
             await showError("No Changes", "Please modify a field before updating, or click Back.");
@@ -65,7 +70,9 @@ export default function UpdateForm({ open, onClose, onSuccess, branch, optionsDa
             const { message, fields } = parseApiError(err);
             const names = Object.keys(fields);
             names.forEach(n => setError(n as keyof EditValues, { message: fields[n] }));
-            await showError("Error!", names.length ? "Please correct the highlighted fields." : message ?? "Failed to update branch.");
+            await showError("Error!", names.length
+                ? "Please correct the highlighted fields."
+                : message ?? "Failed to update branch.");
         }
     });
     const handleReset = () => { if (branch) reset(toFormValues(branch)); };
@@ -79,24 +86,45 @@ export default function UpdateForm({ open, onClose, onSuccess, branch, optionsDa
             title={
                 <Box sx={{ width: "100%", p: 2, boxSizing: "border-box" }}>
                     <Stack direction="row" alignItems="center" spacing={1.5}>
-                        <BusinessIcon sx={{ fontSize: 30, color: "#ffffff" }} />
+                        <EditIcon sx={{ fontSize: 30, color: "#ffffff" }} />
                         <Box>
-                            <Typography variant="h6" sx={{ fontWeight: 700, color: "#ffffff" }}>Edit Branch</Typography>
-                            <Typography variant="body2" sx={{ color: "#ffffff", opacity: 0.85 }}>Review and update the branch information below.</Typography>
+                            <Typography variant="h6" sx={{ fontWeight: 700, color: "#ffffff" }}>
+                                Edit Branch
+                            </Typography>
+                            <Typography variant="body2" sx={{ color: "#ffffff", opacity: 0.85 }}>
+                                Review and update the branch information below.
+                            </Typography>
                         </Box>
                     </Stack>
                     <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", mt: 1.5 }}>
                         {["General details", "Location", "Operations"].map(label => (
-                            <Chip key={label} size="small" label={label} sx={{ bgcolor: "rgba(255,255,255,0.16)", color: "#ffffff", border: "1px solid rgba(255,255,255,0.3)" }} />
+                            <Chip
+                                key={label}
+                                size="small"
+                                label={label}
+                                sx={{
+                                    bgcolor: "rgba(255,255,255,0.16)", color: "#ffffff",
+                                    border: "1px solid rgba(255,255,255,0.3)"
+                                }} />
                         ))}
                     </Stack>
                 </Box>
             }
             footer={
-                <Stack direction="row" spacing={1} useFlexGap sx={{ width: "100%", justifyContent: "center", flexWrap: "wrap" }}>
-                    <Button variant="contained" color="success" startIcon={<EditIcon />} onClick={handleUpdate} disabled={isSubmitting}>{isSubmitting ? "Updating..." : "Update Branch"}</Button>
-                    <Button variant="contained" color="warning" startIcon={<ResetIcon />} onClick={handleReset} disabled={isSubmitting}>Reset</Button>
-                    <Button variant="contained" color="error" onClick={onClose} disabled={isSubmitting}>Back</Button>
+                <Stack direction="row" spacing={1} useFlexGap
+                    sx={{ width: "100%", justifyContent: "center", flexWrap: "wrap" }}>
+                    <Button variant="contained" color="success" startIcon={<EditIcon />}
+                        onClick={handleUpdate} disabled={isSubmitting}>
+                        {isSubmitting ? "Updating..." : "Update Branch"}
+                    </Button>
+                    <Button variant="contained" color="warning" startIcon={<ResetIcon />}
+                        onClick={handleReset} disabled={isSubmitting}>
+                        Reset
+                    </Button>
+                    <Button variant="contained" color="error"
+                        onClick={onClose} disabled={isSubmitting}>
+                        Back
+                    </Button>
                 </Stack>
             }
         >

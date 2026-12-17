@@ -4,7 +4,8 @@ import type { MRT_ColumnDef } from "material-react-table";
 import DataTable, { StatusPill } from "../../components/Table";
 import { showError } from "../../components/SweetAlert";
 import type { Branch } from "../../types/BranchSchema";
-import { viewCols, NA, nameOf, parseIdList } from "../branchUtils";
+import { NA, nameOf, parseIdList } from "../branchUtils";
+import { excelViewCols } from "../branchTableColumns";
 import { getBranchHistory, getUserName, type DropdownOptions, type UserOption } from "../branchApi";
 
 export type BranchHistory = Partial<Branch> & {
@@ -47,14 +48,15 @@ export default function BranchHistoryDialog({ branch, onClose, optionsData, user
     const [loading, setLoading] = useState(false);
 
     useEffect(() => {
-        setHistory([]);
-        if (!branch) {
-            setLoading(false);
-            return;
-        }
-        setLoading(true);
         let isCancelled = false;
         const loadHistory = async () => {
+            if (!branch) {
+                setHistory([]);
+                setLoading(false);
+                return;
+            }
+            setHistory([]);
+            setLoading(true);
             try {
                 const data = (await getBranchHistory(branch.id)) as BranchHistory[];
                 if (isCancelled) return;
@@ -97,7 +99,7 @@ export default function BranchHistoryDialog({ branch, onClose, optionsData, user
             enableSorting: false,
             accessorFn: h => actionLabels[h.action?.toUpperCase()] ?? h.action ?? NA
         },
-        ...viewCols
+        ...excelViewCols
             .filter(([, key]) => key !== "updatedAt" && key !== "updatedBy")
             .map(([header, key]) => ({
                 id: key,

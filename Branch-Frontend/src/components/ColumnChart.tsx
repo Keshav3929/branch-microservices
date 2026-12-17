@@ -120,7 +120,8 @@ export default function ColumnChart({
                         {valueFields.map((field, idx) => {
                             const barColor = toHexColor(field.color, ["#1976d2", "#2e7d32", "#d32f2f", "#f9a825"][idx % 4]);
                             return (
-                                <Bar key={field.field} dataKey={field.field} name={field.name} fill={barColor} stackId={stacked ? "stack" : undefined} radius={stacked ? [0, 0, 0, 0] : [4, 4, 0, 0]} cursor="default" />
+                                <Bar key={field.field} dataKey={field.field} name={field.name} 
+                                fill={barColor} stackId={stacked ? "stack" : undefined} radius={stacked ? [0, 0, 0, 0] : [4, 4, 0, 0]} cursor="default" />
                             );
                         })}
                     </BarChart>

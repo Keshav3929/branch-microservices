@@ -122,25 +122,42 @@ export default function BranchHeader() {
                                 size="small"
                                 onClick={handleToggleSidebar}
                                 aria-label={isSidebarOpen ? "Hide Sidebar" : "Show Sidebar"}
-                                sx={{ color: "#17324d", bgcolor: "rgba(23, 50, 77, 0.05)", border: "1px solid #cbd5e1", borderRadius: 2, p: 0.75, transition: "all 0.2s ease", "&:hover": { bgcolor: "rgba(23, 50, 77, 0.12)", transform: "scale(1.05)" } }}
+                                sx={{
+                                    color: "#17324d", bgcolor: "rgba(23, 50, 77, 0.05)", border: "1px solid #cbd5e1",
+                                    borderRadius: 2, p: 0.75, transition: "all 0.2s ease", "&:hover":
+                                        { bgcolor: "rgba(23, 50, 77, 0.12)", transform: "scale(1.05)" }
+                                }}
                             >
-                                {isSidebarOpen ? <MenuOpenIcon fontSize="small" /> : <MenuIcon fontSize="small" />}
+                                {isSidebarOpen
+                                    ? <MenuOpenIcon fontSize="small" />
+                                    : <MenuIcon fontSize="small" />}
                             </IconButton>
                         </Tooltip>
-                        <img src="/dreamsol-logo.jpg" alt="Dreamsol Logo" style={{ height: 46, width: "auto", maxWidth: 220, objectFit: "contain", display: "block" }} />
+                        <img src="/dreamsol-logo.jpg" alt="Dreamsol Logo"
+                            style={{ height: 46, width: "auto", maxWidth: 220, objectFit: "contain", display: "block" }} />
                     </Box>
                     <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
                         <Chip size="small" label={isAdmin ? "ADMIN" : "USER"}
-                            sx={{ fontWeight: 800, fontSize: "0.72rem", height: 26, bgcolor: isAdmin ? "#17324d" : "rgba(100, 116, 139, 0.1)", color: isAdmin ? "#ffffff" : "#475569", borderRadius: 1.5, letterSpacing: 0.5, display: { xs: "none", sm: "inline-flex" } }}
+                            sx={{
+                                fontWeight: 800, fontSize: "0.72rem", height: 26,
+                                bgcolor: isAdmin ? "#17324d" : "rgba(100, 116, 139, 0.1)",
+                                color: isAdmin ? "#ffffff" : "#475569", borderRadius: 1.5,
+                                letterSpacing: 0.5, display: { xs: "none", sm: "inline-flex" }
+                            }}
                         />
                         <Tooltip title="Notifications">
-                            <IconButton size="small" className="header-icon-btn" onClick={event => handleToggleBell(event.currentTarget)}>
-                                <Badge badgeContent={unreadCount} color="error" max={99}><NotificationsNoneIcon fontSize="small" /></Badge>
+                            <IconButton size="small" className="header-icon-btn"
+                                onClick={event => handleToggleBell(event.currentTarget)}>
+                                <Badge badgeContent={unreadCount} color="error" max={99}>
+                                    <NotificationsNoneIcon fontSize="small" />
+                                </Badge>
                             </IconButton>
                         </Tooltip>
                         <Tooltip title="Profile & Account">
-                            <IconButton size="small" className="header-icon-btn" onClick={event => setProfileAnchor(event.currentTarget)}>
-                                <Avatar sx={{ width: 34, height: 34, bgcolor: "#17324d", fontSize: "0.85rem", fontWeight: 700 }}>
+                            <IconButton size="small" className="header-icon-btn"
+                                onClick={event => setProfileAnchor(event.currentTarget)}>
+                                <Avatar
+                                    sx={{ width: 34, height: 34, bgcolor: "#17324d", fontSize: "0.85rem", fontWeight: 700 }}>
                                     {initials}
                                 </Avatar>
                             </IconButton>
@@ -149,49 +166,107 @@ export default function BranchHeader() {
                 </Toolbar>
             </AppBar>
 
-            <Popover anchorEl={profileAnchor} open={Boolean(profileAnchor)} onClose={() => setProfileAnchor(null)}
-                anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}
-                slotProps={{ paper: { sx: { mt: 1, width: 290, borderRadius: 3, overflow: "hidden", boxShadow: "0 18px 48px rgba(15,23,42,0.22)" } } }}>
-                <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, px: 2.5, py: 2.5, color: "#fff", background: "linear-gradient(135deg, #0f172a 0%, #24496b 100%)" }}>
-                    <Avatar sx={{ width: 56, height: 56, bgcolor: "#fff", color: "#17324d", fontWeight: 800, fontSize: "1.2rem", boxShadow: "0 0 0 3px rgba(255,255,255,0.25)" }}>{initials}</Avatar>
+            <Popover
+                anchorEl={profileAnchor}
+                open={Boolean(profileAnchor)}
+                onClose={() => setProfileAnchor(null)}
+                anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+                transformOrigin={{ vertical: "top", horizontal: "right" }}
+                slotProps={{
+                    paper: {
+                        sx: {
+                            mt: 1, width: 290, borderRadius: 3, overflow: "hidden", boxShadow
+                                : "0 18px 48px rgba(15,23,42,0.22)"
+                        }
+                    }
+                }}>
+                <Box sx={{
+                    display: "flex", alignItems: "center", gap: 1.5, px: 2.5, py: 2.5,
+                    color: "#fff", background: "linear-gradient(135deg, #0f172a 0%, #24496b 100%)"
+                }}>
+                    <Avatar
+                        sx={{
+                            width: 56, height: 56, bgcolor: "#fff", color: "#17324d", fontWeight: 800,
+                            fontSize: "1.2rem", boxShadow: "0 0 0 3px rgba(255,255,255,0.25)"
+                        }}>
+                        {initials}
+                    </Avatar>
                     <Box sx={{ minWidth: 0 }}>
-                        <Typography fontWeight={700} noWrap>{session?.username}</Typography>
-                        <Chip size="small" icon={isAdmin ? <AdminPanelSettingsIcon /> : <PersonOutlineIcon />} label={isAdmin ? "Administrator" : "User"}
-                            sx={{ mt: 0.5, height: 24, color: "#fff", bgcolor: "rgba(255,255,255,0.18)", "& .MuiChip-icon": { color: "#fff" } }} />
+                        <Typography fontWeight={700} noWrap>
+                            {session?.username}
+                        </Typography>
+                        <Chip size="small" icon={isAdmin ? <AdminPanelSettingsIcon /> : <PersonOutlineIcon />}
+                            label={isAdmin ? "Administrator" : "User"}
+                            sx={{
+                                mt: 0.5, height: 24, color: "#fff",
+                                bgcolor: "rgba(255,255,255,0.18)", "& .MuiChip-icon": { color: "#fff" }
+                            }} />
                     </Box>
                 </Box>
                 <List sx={{ p: 1 }}>
                     <ListItemButton onClick={() => signOut(true)} sx={{ borderRadius: 2, py: 1.25 }}>
-                        <ListItemIcon sx={{ minWidth: 40 }}><SwitchAccountIcon fontSize="small" /></ListItemIcon>
+                        <ListItemIcon sx={{ minWidth: 40 }}>
+                            <SwitchAccountIcon fontSize="small" />
+                        </ListItemIcon>
                         <ListItemText primary="Change account" secondary="Sign in as someone else" />
                     </ListItemButton>
-                    <ListItemButton onClick={() => signOut()} sx={{ borderRadius: 2, py: 1.25, color: "error.main", "&:hover": { bgcolor: "rgba(211,47,47,0.08)" } }}>
-                        <ListItemIcon sx={{ minWidth: 40 }}><LogoutIcon fontSize="small" color="error" /></ListItemIcon>
+                    <ListItemButton onClick={() => signOut()}
+                        sx={{ borderRadius: 2, py: 1.25, color: "error.main", "&:hover": { bgcolor: "rgba(211,47,47,0.08)" } }}>
+                        <ListItemIcon sx={{ minWidth: 40 }}>
+                            <LogoutIcon fontSize="small" color="error" />
+                        </ListItemIcon>
                         <ListItemText primary="Logout" />
                     </ListItemButton>
                 </List>
             </Popover>
 
-            <Popover open={Boolean(notificationAnchor)} anchorEl={notificationAnchor} onClose={() => { if (!selectedNotification) setNotificationAnchor(null); }} disableEnforceFocus anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}>
+            <Popover open={Boolean(notificationAnchor)} anchorEl={notificationAnchor}
+                onClose={() => { if (!selectedNotification) setNotificationAnchor(null); }}
+                disableEnforceFocus anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+                transformOrigin={{ vertical: "top", horizontal: "right" }}>
                 <Box sx={{ width: 380, maxWidth: "95vw" }}>
                     <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, px: 1, py: 1 }}>
                         <Tooltip title="Close notifications">
-                            <IconButton size="small" onClick={() => setNotificationAnchor(null)} disabled={Boolean(selectedNotification)}><ArrowBackIcon fontSize="small" /></IconButton>
+                            <IconButton size="small" onClick={() => setNotificationAnchor(null)} disabled={Boolean(selectedNotification)}>
+                                <ArrowBackIcon fontSize="small" />
+                            </IconButton>
                         </Tooltip>
                         <Box sx={{ flex: 1 }}>
-                            <Typography variant="subtitle1" fontWeight={700}>Notifications</Typography>
-                            <Typography variant="caption" color="text.secondary">{unreadCount} unread</Typography>
+                            <Typography variant="subtitle1" fontWeight={700}>
+                                Notifications
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary">
+                                {unreadCount} unread
+                            </Typography>
                         </Box>
-                        <Button size="small" onClick={() => void handleMarkAllRead()} disabled={!unreadCount}>Mark all as read</Button>
+                        <Button size="small" onClick={() => void handleMarkAllRead()} disabled={!unreadCount}>
+                            Mark all as read
+                        </Button>
                     </Box>
                     <Divider />
                     <Box sx={{ minHeight: 120 }}>
-                        {loading && <Box sx={{ display: "flex", justifyContent: "center", p: 3 }}><CircularProgress size={24} /></Box>}
-                        {!loading && !notifications.length && <Typography variant="body2" color="text.secondary" sx={{ p: 3, textAlign: "center" }}>No notifications yet</Typography>}
+                        {loading &&
+                            <Box sx={{ display: "flex", justifyContent: "center", p: 3 }}>
+                                <CircularProgress size={24} />
+                            </Box>}
+                        {!loading && !notifications.length &&
+                            <Typography variant="body2" color="text.secondary"
+                                sx={{ p: 3, textAlign: "center" }}>
+                                No notifications yet
+                            </Typography>}
                         {notifications.map(notification => (
-                            <Box key={notification.id} onClick={() => void handleOpenNotification(notification)} sx={{ px: 2, py: 1.25, cursor: "pointer", bgcolor: notification.seen ? "transparent" : "#eef4ff", borderBottom: "1px solid #eef0f4", "&:hover": { bgcolor: notification.seen ? "#fafafa" : "#e3edff" } }}>
-                                <Typography variant="body2" sx={{ fontWeight: notification.seen ? 400 : 700 }}>{notification.message}</Typography>
-                                <Typography variant="caption" color="text.secondary">{notification.operation} · {notification.createdAt}</Typography>
+                            <Box key={notification.id} onClick={() => void handleOpenNotification(notification)}
+                                sx={{
+                                    px: 2, py: 1.25, cursor: "pointer", bgcolor: notification.seen
+                                        ? "transparent" : "#eef4ff", borderBottom: "1px solid #eef0f4", "&:hover":
+                                        { bgcolor: notification.seen ? "#fafafa" : "#e3edff" }
+                                }}>
+                                <Typography variant="body2" sx={{ fontWeight: notification.seen ? 400 : 700 }}>
+                                    {notification.message}
+                                </Typography>
+                                <Typography variant="caption" color="text.secondary">
+                                    {notification.operation} · {notification.createdAt}
+                                </Typography>
                             </Box>
                         ))}
                     </Box>

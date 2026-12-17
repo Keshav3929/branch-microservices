@@ -9,9 +9,14 @@ import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import MultiSelectAutoComplete from "../../components/MultiSelectAutoComplete";
 import type { BranchFilters } from "../branchUtils";
 import type { DropdownOptions } from "../branchApi";
-import { DATE_FMT, today, pickerErrors, popperSx, DateKey, toIds, optId, buildSelectOptions, getQuickRangeDates, dateKeyDown, DASHBOARD_QUICK_RANGES, createDateState, makeUpdateDate } from "../filterUtils";
+import {
+  DATE_FMT, today, pickerErrors, popperSx, DateKey, toIds, optId, buildSelectOptions,
+  getQuickRangeDates, dateKeyDown, DASHBOARD_QUICK_RANGES, createDateState, makeUpdateDate
+} from "../filterUtils";
 
 const gridStyle = { display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))", lg: "repeat(4, minmax(0, 1fr))" }, gap: 2 };
+
+export type TrendLevel = "yearly" | "monthly" | "weekly" | "daily";
 
 export type DashboardFilterBarProps = {
   filters: BranchFilters;
@@ -41,14 +46,25 @@ export default function DashboardFilterBar({ filters, setFilters, onApply, onRes
 
   const datePicker = (field: DateKey, label: string) => (
     <DatePicker
-      label={label} value={dates[field]} format={DATE_FMT} views={["year", "month", "day"]} openTo="day" maxDate={today()}
+      label={label}
+      value={dates[field]}
+      format={DATE_FMT}
+      views={["year", "month", "day"]}
+      openTo="day"
+      maxDate={today()}
       minDate={field === "createdDateTo" ? fromDate ?? undefined : undefined}
       onChange={(date) => updateDate(field, date)}
-      onError={(reason) => { if (!reason) setError(field, ""); else if (pickerErrors[reason]) setError(field, pickerErrors[reason]); }}
+      onError={(reason) => {
+        if (!reason) setError(field, "");
+        else if (pickerErrors[reason]) setError(field, pickerErrors[reason]);
+      }}
       slotProps={{
         actionBar: { actions: ["today"], sx: { m: 0, p: 0.5 } },
         popper: { sx: popperSx },
-        textField: { size: "small", fullWidth: true, error: !!errors[field], helperText: errors[field], onKeyDown: dateKeyDown },
+        textField: {
+          size: "small", fullWidth: true, error: !!errors[field], helperText: errors[field],
+          onKeyDown: dateKeyDown
+        },
       }}
     />
   );
@@ -59,7 +75,9 @@ export default function DashboardFilterBar({ filters, setFilters, onApply, onRes
     const isStringField = key === "branchType" || key === "status";
     return (
       <MultiSelectAutoComplete
-        key={key} label={label} multiple options={options}
+        key={key}
+        label={label}
+        multiple options={options}
         value={options.filter((o) => selected.includes(optId(o)))}
         onChange={(val) => updateFilters({ [key]: isStringField ? toIds(val).map(String) : toIds(val) })}
       />
@@ -68,32 +86,66 @@ export default function DashboardFilterBar({ filters, setFilters, onApply, onRes
 
   return (
     <Box sx={{ mb: 2 }}>
-      <Paper elevation={0} sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 3, border: "1px solid #e2e8f0", bgcolor: "#fff" }}>
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1.2fr 2fr" }, gap: 2, alignItems: "center", mb: 2 }}>
+      <Paper elevation={0} sx={{
+        p: { xs: 2, sm: 2.5 }, borderRadius: 3,
+        border: "1px solid #e2e8f0", bgcolor: "#fff"
+      }}>
+        <Box sx={{
+          display: "grid", gridTemplateColumns: { xs: "1fr", md: "1.2fr 2fr" },
+          gap: 2, alignItems: "center", mb: 2
+        }}>
+
           <LocalizationProvider dateAdapter={AdapterDayjs}>
             <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 2 }}>
               {datePicker("createdDateFrom", "From Date")} {datePicker("createdDateTo", "To Date")}
             </Box>
           </LocalizationProvider>
           <Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap">
-            <Typography variant="caption" sx={{ fontWeight: 700, color: "text.secondary", mr: 0.5 }}>Quick Range:</Typography>
+            <Typography variant="caption" sx={{ fontWeight: 700, color: "text.secondary", mr: 0.5 }}>
+              Quick Range:
+            </Typography>
+
             {DASHBOARD_QUICK_RANGES.map(([rangeKey, label]) => (
-              <Chip key={rangeKey} label={label} size="small" clickable onClick={() => setQuickRange(rangeKey)} sx={{ fontSize: "0.75rem", fontWeight: 600, bgcolor: "#f1f5f9", color: "#334155", "&:hover": { bgcolor: "#e2e8f0" } }} />
+              <Chip key={rangeKey} label={label} size="small" clickable
+                onClick={() => setQuickRange(rangeKey)}
+                sx={{
+                  fontSize: "0.75rem", fontWeight: 600, bgcolor: "#f1f5f9",
+                  color: "#334155", "&:hover": { bgcolor: "#e2e8f0" }
+                }} />
             ))}
           </Stack>
         </Box>
         <Box sx={{ ...gridStyle, mb: showMore ? 2 : 0 }}>
           {selectFields.filter((f) => f.key !== "countryId").map(renderSelect)}
         </Box>
+
         <Collapse in={showMore}>
           <Box sx={{ ...gridStyle, mt: 2 }}>
             {selectFields.filter((f) => f.key === "countryId").map(renderSelect)}
           </Box>
         </Collapse>
-        <Stack direction="row" spacing={1.5} justifyContent="flex-end" alignItems="center" sx={{ mt: 2, pt: 1.5, borderTop: "1px solid #f1f5f9" }}>
-          <Button variant="outlined" size="small" startIcon={<FilterListIcon />} onClick={() => setShowMore((prev) => !prev)} sx={{ textTransform: "none", color: "text.primary", borderColor: "#cbd5e1" }}>{showMore ? "Less Filters" : "More Filters"}</Button>
-          <Button variant="outlined" color="warning" size="small" startIcon={<ResetIcon />} onClick={onReset} sx={{ textTransform: "none", fontWeight: 600 }}>Reset</Button>
-          <Button variant="contained" size="small" startIcon={<SearchIcon />} onClick={() => onApply(filters)} sx={{ bgcolor: "#17324d", fontWeight: 700, textTransform: "none", px: 3, "&:hover": { bgcolor: "#0f2032" } }}>Apply Filters</Button>
+
+        <Stack direction="row" spacing={1.5} justifyContent="flex-end" alignItems="center"
+          sx={{ mt: 2, pt: 1.5, borderTop: "1px solid #f1f5f9" }}>
+
+          <Button variant="outlined" size="small" startIcon={<FilterListIcon />}
+            onClick={() => setShowMore((prev) => !prev)}
+            sx={{ textTransform: "none", color: "text.primary", borderColor: "#cbd5e1" }}>
+            {showMore ? "Less Filters" : "More Filters"}</Button>
+
+          <Button variant="outlined" color="warning" size="small" startIcon={<ResetIcon />}
+            onClick={onReset} sx={{ textTransform: "none", fontWeight: 600 }}>
+            Reset
+          </Button>
+
+          <Button variant="contained" size="small" startIcon={<SearchIcon />}
+            onClick={() => onApply(filters)}
+            sx={{
+              bgcolor: "#17324d", fontWeight: 700, textTransform: "none",
+              px: 3, "&:hover": { bgcolor: "#0f2032" }
+            }}>
+            Apply Filters
+          </Button>
         </Stack>
       </Paper>
     </Box>

@@ -15,6 +15,14 @@ interface TextAreaProps {
 
 export default function TextArea({ label, name, value, onChange, onBlur, error = false, helperText, rows = 3, size = "small" }: TextAreaProps) {
     return (
-        <MuiTextField fullWidth multiline minRows={rows} margin="dense" label={label} name={name} value={value} onChange={onChange} onBlur={onBlur} error={error} helperText={helperText} size={size} />
+        <MuiTextField fullWidth multiline minRows={rows} margin="dense"
+            label={label}
+            name={name}
+            value={value}
+            onChange={onChange}
+            onBlur={onBlur}
+            error={error}
+            helperText={helperText}
+            size={size} />
     );
 }

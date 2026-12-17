@@ -1,5 +1,5 @@
 import { Button, Box, Typography, Chip, Stack, IconButton, Tooltip, Divider } from "@mui/material";
-import { Business as BusinessIcon, RestartAlt as ResetIcon, Save as SaveIcon, Add as AddIcon, DeleteOutline as DeleteOutlineIcon } from "@mui/icons-material";
+import { RestartAlt as ResetIcon, Save as SaveIcon, Add as AddIcon, DeleteOutline as DeleteOutlineIcon } from "@mui/icons-material";
 import * as yup from "yup";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import type { Resolver } from "react-hook-form";
@@ -34,7 +34,9 @@ export default function AddForm({ open, onClose, onSuccess, optionsData }: AddFo
     const set = (i: number) => (patch: Record<string, unknown>) =>
         Object.entries(patch).forEach(([k, v]) =>
             setValue(`branches.${i}.${k}` as never, v as never, { shouldDirty: true, shouldValidate: true }));
+
     const errOf = (i: number) => (name: string) => (errors.branches?.[i] as unknown as Record<string, { message?: string }> | undefined)?.[name]?.message;
+
     const handleReset = () => {
         replace([{ ...initialForm }]);
         reset({ branches: [{ ...initialForm }] });
@@ -71,38 +73,63 @@ export default function AddForm({ open, onClose, onSuccess, optionsData }: AddFo
             title={
                 <Box sx={{ bgcolor: "#0f172a", color: "#fff", width: "100%", p: 2, borderRadius: 2 }}>
                     <Stack direction="row" alignItems="center" spacing={1.5}>
-                        <BusinessIcon sx={{ fontSize: 30 }} />
+                        <AddIcon sx={{ fontSize: 30 }} />
                         <Box>
-                            <Typography variant="h6" fontWeight={700}>Create Branches</Typography>
-                            <Typography variant="body2" sx={{ opacity: 0.85 }}>Add one or multiple branches using the forms below.</Typography>
+                            <Typography variant="h6" fontWeight={700}>
+                                Create Branches
+                            </Typography>
+                            <Typography variant="body2" sx={{ opacity: 0.85 }}>
+                                Add one or multiple branches using the forms below.
+                            </Typography>
                         </Box>
                     </Stack>
                     <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", mt: 1.5 }}>
                         {["General details", "Location", "Operations", "Documents"].map(label => (
-                            <Chip key={label} size="small" label={label} sx={{ bgcolor: "rgba(255,255,255,.16)", color: "#fff", border: "1px solid rgba(255,255,255,.3)" }} />
+                            <Chip key={label} size="small" label={label}
+                                sx={{ bgcolor: "rgba(255,255,255,.16)", color: "#fff", border: "1px solid rgba(255,255,255,.3)" }} />
                         ))}
                     </Stack>
                 </Box>
             }
             footer={
                 <Stack direction="row" spacing={1} justifyContent="center" sx={{ width: "100%", flexWrap: "wrap" }}>
-                    <Button variant="contained" color="success" startIcon={<SaveIcon />} onClick={handleSave} disabled={isSubmitting}> {isSubmitting ? "Saving..." : `Save All (${fields.length})`} </Button>
-                    <Button variant="contained" color="warning" startIcon={<ResetIcon />} onClick={handleReset} disabled={isSubmitting}> Reset </Button>
-                    <Button variant="contained" color="error" onClick={closeForm} disabled={isSubmitting}> Cancel </Button>
-                    <Button startIcon={<AddIcon />} variant="contained" onClick={() => append({ ...initialForm })} disabled={isSubmitting}> Add More Branch </Button>
+                    <Button variant="contained" color="success" startIcon={<SaveIcon />}
+                        onClick={handleSave} disabled={isSubmitting}>
+                        {isSubmitting ? "Saving..." : `Save All (${fields.length})`}
+                    </Button>
+                    <Button variant="contained" color="warning" startIcon={<ResetIcon />}
+                        onClick={handleReset} disabled={isSubmitting}>
+                        Reset
+                    </Button>
+                    <Button variant="contained" color="error" onClick={closeForm} disabled={isSubmitting}>
+                        Cancel
+                    </Button>
+                    <Button startIcon={<AddIcon />} variant="contained"
+                        onClick={() => append({ ...initialForm })} disabled={isSubmitting}>
+                        Add More Branch
+                    </Button>
                 </Stack>
             }
         >
             <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
-                <Typography variant="subtitle1" fontWeight={700}>Branch entries ({fields.length})</Typography>
+                <Typography variant="subtitle1" fontWeight={700}>
+                    Branch entries ({fields.length})
+                </Typography>
             </Stack>
 
             {fields.map((field, index) => (
                 <Box key={field.id} sx={{ mb: 3 }}>
                     <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
-                        <Typography variant="h6" fontWeight={700}>Branch {index + 1}</Typography>
+                        <Typography variant="h6" fontWeight={700}>
+                            Branch {index + 1}
+                        </Typography>
                         {fields.length > 1 && (
-                            <Tooltip title="Remove this branch"><IconButton color="error" onClick={() => remove(index)} disabled={isSubmitting}><DeleteOutlineIcon /></IconButton></Tooltip>
+                            <Tooltip title="Remove this branch">
+                                <IconButton color="error"
+                                    onClick={() => remove(index)} disabled={isSubmitting}>
+                                    <DeleteOutlineIcon />
+                                </IconButton>
+                            </Tooltip>
                         )}
                     </Stack>
                     <BranchFormFields

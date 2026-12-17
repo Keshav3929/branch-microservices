@@ -2,13 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { isCancel } from "axios";
 import dayjs from "dayjs";
 import {
-  Alert, Box, CircularProgress, Typography, Stack, ToggleButton,
-  ToggleButtonGroup, Card, IconButton, Tooltip, Chip, Paper, Button,
+  Alert, Box, Typography, Stack, ToggleButton,
+  ToggleButtonGroup, IconButton, Tooltip, Chip,
   FormControl, InputLabel, Select, MenuItem
 } from "@mui/material";
 import {
   Refresh as RefreshIcon, Assessment as AssessmentIcon,
-  FilterList as FilterListIcon, FileDownload as FileDownloadIcon
 } from "@mui/icons-material";
 import type { MRT_PaginationState, MRT_SortingState } from "material-react-table";
 import BranchHeader from "../../components/Header";
@@ -29,13 +28,15 @@ import {
   type BranchAnalytics, type CreationTrendsResponse
 } from "../branchApi";
 import { formatDate, resolveDrilldownFilters } from "../filterUtils";
+import { TrendLevel } from "./dashboard-filter";
 import DashboardFilterBar from "./dashboard-filter";
 import type { Branch } from "../../types/BranchSchema";
 import type {
   ChartEngine, TableBreakdownRow, DrilldownPayload
 } from "../../types/chartTypes";
-
-type TrendLevel = "yearly" | "monthly" | "weekly" | "daily";
+import PageHeader from "../../components/PageHeader";
+import AppliedFilters from "../../components/AppliedFilters";
+import LoadingState from "../../components/LoadingState";
 
 export default function BranchDashboard() {
   const dispatch = useAppDispatch();
@@ -138,12 +139,15 @@ export default function BranchDashboard() {
     setFilters(next);
     setAppliedFilters(next);
   };
+
   const handleApplyFilters = (next?: BranchFilters) => {
     const target = next ?? filters;
     if (JSON.stringify(target) === JSON.stringify(appliedFilters)) return;
     apply(target);
   };
+
   const handleResetFilters = () => apply(createFilters([]));
+
   const removeAppliedChip = (chip: FilterChip) => apply(removeFilterChip(appliedFilters, chip));
 
   const handleTileClick = (type: "total" | "active" | "inactive") => {
@@ -252,51 +256,45 @@ export default function BranchDashboard() {
   return (
     <>
       <BranchHeader />
-      <Card elevation={0} className="branch-page-header">
-        <Stack direction="row" spacing={1.5} alignItems="center">
-          <Box className="branch-page-header-icon">
-            <AssessmentIcon className="dashboard-header-icon" />
-          </Box>
-          <Box>
-            <Typography variant="h5" className="dashboard-title">
-              Dashboard
-            </Typography>
-            <Typography variant="body2" className="dashboard-subtitle">
-              Branch analytics, performance trends, and operational breakdown
-            </Typography>
-          </Box>
-        </Stack>
+      <PageHeader
+        icon={<AssessmentIcon className="dashboard-header-icon" />}
+        title="Dashboard"
+        description="Branch analytics, performance trends, and operational breakdown"
+        actions={
+          <Stack direction="row" spacing={1.5} alignItems="center" useFlexGap flexWrap="wrap">
+            {(appliedFilters.createdDateFrom || appliedFilters.createdDateTo) ? (
+              <Chip
+                label={`From: ${appliedFilters.createdDateFrom || "Start"} To: ${appliedFilters.createdDateTo || "Now"}`}
+                size="small" className="dashboard-date-chip"
+              />
+            ) : (
+              <Chip label="All Time Records" size="small" className="dashboard-date-chip" />
+            )}
+            <Tooltip title="Refresh Dashboard Data">
+              <IconButton size="small"
+                onClick={handleRefresh} className="dashboard-refresh-button">
+                <RefreshIcon className="dashboard-refresh-icon" />
+              </IconButton>
+            </Tooltip>
+            <ToggleButtonGroup
+              size="small" exclusive value={engine}
+              onChange={(_, next: ChartEngine | null) => {
+                if (next) setEngine(next);
+              }}
+              className="dashboard-engine-toggle"
+            >
+              <ToggleButton value="recharts">React Charts</ToggleButton>
+              <ToggleButton value="amcharts">AmCharts</ToggleButton>
+              <ToggleButton value="apexcharts">ApexCharts</ToggleButton>
+            </ToggleButtonGroup>
+          </Stack>
+        }
+      />
 
-        <Stack direction="row" spacing={1.5} alignItems="center" useFlexGap flexWrap="wrap">
-          {(appliedFilters.createdDateFrom || appliedFilters.createdDateTo) ? (
-            <Chip
-              label={`From: ${appliedFilters.createdDateFrom || "Start"} To: ${appliedFilters.createdDateTo || "Now"}`}
-              size="small" className="dashboard-date-chip"
-            />
-          ) : (
-            <Chip label="All Time Records" size="small" className="dashboard-date-chip" />
-          )}
-          <Tooltip title="Refresh Dashboard Data">
-            <IconButton size="small" onClick={handleRefresh} className="dashboard-refresh-button">
-              <RefreshIcon className="dashboard-refresh-icon" />
-            </IconButton>
-          </Tooltip>
-          <ToggleButtonGroup
-            size="small" exclusive value={engine}
-            onChange={(_, next: ChartEngine | null) => {
-              if (next) setEngine(next);
-            }}
-            className="dashboard-engine-toggle"
-          >
-            <ToggleButton value="recharts">React Charts</ToggleButton>
-            <ToggleButton value="amcharts">AmCharts</ToggleButton>
-            <ToggleButton value="apexcharts">ApexCharts</ToggleButton>
-          </ToggleButtonGroup>
-        </Stack>
-      </Card>
-
-      {failed && <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }}>
-        Failed to load dashboard data. Please try again.</Alert>}
+      {failed &&
+        <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }}>
+          Failed to load dashboard data. Please try again.
+        </Alert>}
 
       <DashboardStatTiles
         total={globalCounts.total}
@@ -312,46 +310,17 @@ export default function BranchDashboard() {
         onApply={handleApplyFilters}
         onReset={handleResetFilters}
         optionsData={optionsData} />
-      {appliedChips.length > 0 && (
-        <Paper elevation={0} className="dashboard-applied-filters">
-          <Stack direction="row" spacing={1.5} alignItems="center" useFlexGap flexWrap="wrap">
-            <Stack direction="row" spacing={0.75} alignItems="center" className="dashboard-filter-heading">
-              <FilterListIcon className="dashboard-filter-icon" />
-              <Typography variant="body2" className="dashboard-filter-title">
-                Applied Filters ({appliedChips.length}):
-              </Typography>
-            </Stack>
-            <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" sx={{ flex: 1, minWidth: 0 }}>
-              {appliedChips.map(chip => (
-                <Chip
-                  key={`${chip.key}-${chip.value}`}
-                  label={chip.label}
-                  size="small" variant="outlined" color="primary"
-                  onDelete={() => removeAppliedChip(chip)}
-                  className="dashboard-filter-chip"
-                />
-              ))}
-            </Stack>
-            <Stack direction="row" spacing={0.5} alignItems="center">
-              <Button size="small" variant="text"
-                startIcon={<FileDownloadIcon fontSize="small" />}
-                onClick={handleExportDashboard} className="dashboard-action-button">
-                Export ({totalFilteredCount})
-              </Button>
-              <Button size="small" variant="text" color="error"
-                onClick={handleResetFilters}
-                className="dashboard-action-button dashboard-clear-button">
-                Clear All
-              </Button>
-            </Stack>
-          </Stack>
-        </Paper>
-      )}
+      <AppliedFilters
+        chips={appliedChips}
+        onRemoveChip={removeAppliedChip}
+        onExport={handleExportDashboard}
+        exportCount={totalFilteredCount}
+        onClearAll={handleResetFilters}
+        title="Applied Filters"
+      />
 
       {loading && !analytics ? (
-        <Box className="dashboard-loading">
-          <CircularProgress size={48} className="dashboard-loading-spinner" />
-        </Box>
+        <LoadingState message="Loading dashboard..." />
       ) : analytics ? (
         <Box className="dashboard-charts-grid">
           <DashboardChartCard
@@ -386,28 +355,34 @@ export default function BranchDashboard() {
                 </ToggleButtonGroup>
                 {creationTrendsLevel === "weekly" && (
                   <FormControl size="small" className="dashboard-month-select">
-                    <InputLabel className="dashboard-month-label">Month</InputLabel>
+                    <InputLabel className="dashboard-month-label">
+                      Month
+                    </InputLabel>
                     <Select
                       value={weeklySelectedMonth || currentMonth}
                       label="Month" className="dashboard-month-input"
                       onChange={event => setWeeklySelectedMonth(event.target.value)}
                     >
                       {availableMonths.map(item => (
-                        <MenuItem key={item} value={item} sx={{ fontSize: "0.8rem" }}> {dayjs(item).format("MMMM YYYY")} </MenuItem>
+                        <MenuItem key={item} value={item} sx={{ fontSize: "0.8rem" }}>
+                          {dayjs(item).format("MMMM YYYY")}
+                        </MenuItem>
                       ))}
                     </Select>
                   </FormControl>
                 )}
               </Box>
+
               {creationTrendsLoading ? (
-                <Box className="dashboard-loading">
-                  <CircularProgress size={48} className="dashboard-loading-spinner" />
-                </Box>
+                <LoadingState message="Loading trends..." />
               ) : creationTrendsError ? (
-                <Typography color="error" textAlign="center" py={5}> {creationTrendsError} </Typography>
+                <Typography color="error" textAlign="center" py={5}>
+                  {creationTrendsError}
+                </Typography>
               ) : !creationTrendsData?.trends?.length ? (
                 <Typography color="text.secondary" textAlign="center" py={5}>
-                  No creation trend data available for the selected period. </Typography>
+                  No creation trend data available for the selected period.
+                </Typography>
               ) : (
                 <ColumnChart
                   title="Branch Creation Trends"

@@ -95,11 +95,16 @@ export default function SearchForm({
           <Box sx={{
             width: 42, height: 42, borderRadius: 2, display: "flex", alignItems: "center",
             justifyContent: "center", bgcolor: "primary.main", color: "primary.contrastText"
-          }}><TuneIcon /></Box>
+          }}>
+            <TuneIcon />
+          </Box>
           <Box>
-            <Typography variant="h6" sx={{ fontWeight: 700 }}>Search Filters</Typography>
+            <Typography variant="h6" sx={{ fontWeight: 700 }}>
+              Search Filters
+            </Typography>
             <Typography variant="body2" color="text.secondary">
-              Find branches by keyword, creation date, or other criteria.</Typography>
+              Find branches by keyword, creation date, or other criteria.
+            </Typography>
           </Box>
         </Stack>
         <Box sx={{
@@ -123,16 +128,19 @@ export default function SearchForm({
                         sx={{
                           color: "#64748b", "&:hover": { color: "#d32f2f", bgcolor: "rgba(211, 47, 47, 0.08)" },
                           visibility: draftSearch && showClear ? "visible" : "hidden",
-                          opacity: draftSearch && showClear ? 1 : 0, pointerEvents: draftSearch && showClear ? "auto" : "none",
+                          opacity: draftSearch && showClear ? 1 : 0,
+                          pointerEvents: draftSearch && showClear ? "auto" : "none",
                           transition: "opacity 0.15s, visibility 0.15s", minWidth: 32
                         }}>
                         <ClearIcon sx={{ fontSize: 20 }} /></IconButton></Tooltip>
-                      <Tooltip title="Search"><IconButton size="small" onClick={onSearchSubmit}>
-                        <SearchIcon sx={{
-                          color: "#fff", bgcolor: "#0f172a", width: 32, height: 32,
-                          borderRadius: "50%", p: 0.75
-                        }} />
-                      </IconButton></Tooltip>
+                      <Tooltip title="Search">
+                        <IconButton size="small" onClick={onSearchSubmit}>
+                          <SearchIcon sx={{
+                            color: "#fff", bgcolor: "#0f172a", width: 32, height: 32,
+                            borderRadius: "50%", p: 0.75
+                          }} />
+                        </IconButton>
+                      </Tooltip>
                     </Box>
                   }
                   onChange={(val) => {
@@ -175,7 +183,9 @@ export default function SearchForm({
               </Collapse>
             </CardContent>
           </Card>
-          <Box sx={{ display: "flex", alignItems: "center", minWidth: 0 }}>{renderBelowFilters}</Box>
+          <Box sx={{ display: "flex", alignItems: "center", minWidth: 0 }}>
+            {renderBelowFilters}
+          </Box>
         </Box>
       </Paper>
 
@@ -187,12 +197,17 @@ export default function SearchForm({
           justifyContent="center" alignItems={{ xs: "stretch", sm: "center" }}>
           <Button variant="contained" startIcon={<SearchIcon />}
             onClick={() => onApply({ ...filters, search: draftSearch.trim() })}
-            sx={{ bgcolor: "#17324d", "&:hover": { bgcolor: "#0f2032" } }}>Apply Filters</Button>
-          <Button variant="contained" startIcon={<FilterListIcon />} onClick={() =>
-            setShowMoreFilters((prev) => !prev)}>
-            {showMoreFilters ? "Less Filters" : "More Filters"}</Button>
+            sx={{ bgcolor: "#17324d", "&:hover": { bgcolor: "#0f2032" } }}>
+            Apply Filters
+          </Button>
+          <Button variant="contained" startIcon={<FilterListIcon />}
+            onClick={() => setShowMoreFilters((prev) => !prev)}>
+            {showMoreFilters ? "Less Filters" : "More Filters"}
+          </Button>
           <Button variant="contained" color="warning" startIcon={<ResetIcon />}
-            onClick={onReset}>Reset</Button>
+            onClick={onReset}>
+            Reset
+          </Button>
         </Stack>
       </Box>
       {renderChips ? renderChips(chips) : (
