@@ -1,7 +1,10 @@
 FROM eclipse-temurin:21-jdk AS build
-WORKDIR /workspace/master-service
 
-COPY . ./
+WORKDIR /workspace
+
+COPY . .
+
+WORKDIR /workspace/master-service
 
 RUN chmod +x gradlew \
     && ./gradlew --no-daemon clean bootJar -x test \
@@ -10,6 +13,9 @@ RUN chmod +x gradlew \
     && cp "$JAR" /tmp/app.jar
 
 FROM eclipse-temurin:21-jre
+
 WORKDIR /app
+
 COPY --from=build /tmp/app.jar /app/app.jar
+
 ENTRYPOINT ["sh", "-c", "java -Dserver.port=${PORT:-8082} -jar /app/app.jar"]
