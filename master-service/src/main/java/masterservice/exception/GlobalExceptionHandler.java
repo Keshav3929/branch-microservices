@@ -18,25 +18,41 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiError> handle(MethodArgumentNotValidException e) {
         Map<String, String> errors = new LinkedHashMap<>();
-        e.getBindingResult().getFieldErrors().forEach(f -> errors.putIfAbsent(f.getField(), f.getDefaultMessage()));
-        return ResponseEntity.badRequest().body(new ApiError("Please correct the highlighted fields", errors));
+        e.getBindingResult().getFieldErrors()
+                .forEach(f -> errors.putIfAbsent(f.getField(), f.getDefaultMessage()));
+
+        return ResponseEntity.badRequest()
+                .body(new ApiError("Please correct the highlighted fields", errors));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiError> handleUnreadable(HttpMessageNotReadableException e) {
-        return ResponseEntity.badRequest().body(new ApiError("Malformed request data", Map.of()));
+        return ResponseEntity.badRequest()
+                .body(new ApiError("Malformed request data", Map.of()));
+    }
+
+    @ExceptionHandler(FeedbackException.class)
+    public ResponseEntity<ApiError> handleFeedback(FeedbackException e) {
+        Map<String, String> errors = e.getField() == null
+                ? Map.of()
+                : Map.of(e.getField(), e.getMessage());
+
+        return ResponseEntity.status(e.getStatus())
+                .body(new ApiError(e.getMessage(), errors));
     }
 
     @ExceptionHandler(FeignException.class)
     public ResponseEntity<ApiError> handleFeign(FeignException e) {
         log.warn("notification-service call failed: {}", e.getMessage());
-        return ResponseEntity.status(503).body(new ApiError("Notification service is unavailable", Map.of()));
+        return ResponseEntity.status(503)
+                .body(new ApiError("Notification service is unavailable", Map.of()));
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> handle(Exception e) {
         log.error("Unhandled error", e);
-        return ResponseEntity.status(500).body(new ApiError("Internal server error", Map.of()));
+        return ResponseEntity.status(500)
+                .body(new ApiError("Internal server error", Map.of()));
     }
 
     public record ApiError(String message, Map<String, String> errors) {

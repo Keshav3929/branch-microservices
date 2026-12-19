@@ -1,0 +1,35 @@
+package masterservice.controller;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import masterservice.dto.FeedbackQuestionnaireRequestDto;
+import masterservice.dto.FeedbackQuestionnaireResponseDto;
+import masterservice.service.FeedbackQuestionnaireService;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/feedback/questionnaires")
+@RequiredArgsConstructor
+public class FeedbackQuestionnaireController {
+
+    private final FeedbackQuestionnaireService questionnaireService;
+
+    @PostMapping
+    public FeedbackQuestionnaireResponseDto save(
+            @Valid @RequestBody FeedbackQuestionnaireRequestDto dto) {
+        return questionnaireService.save(dto);
+    }
+
+    @GetMapping
+    public List<FeedbackQuestionnaireResponseDto> get(
+            @RequestParam(required = false) Long id) {
+        return questionnaireService.get(id);
+    }
+}

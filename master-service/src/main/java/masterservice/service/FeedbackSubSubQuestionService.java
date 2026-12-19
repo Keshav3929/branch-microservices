@@ -1,0 +1,87 @@
+package masterservice.service;
+
+import commonservice.FeedbackMapper;
+import commonservice.FeedbackQuestionTypes;
+import lombok.RequiredArgsConstructor;
+import masterservice.dto.FeedbackSubSubQuestionRequestDto;
+import masterservice.dto.FeedbackSubSubQuestionResponseDto;
+import masterservice.entity.FeedbackSubQuestion;
+import masterservice.entity.FeedbackSubSubQuestion;
+import masterservice.exception.FeedbackException;
+import masterservice.repository.FeedbackSubQuestionRepository;
+import masterservice.repository.FeedbackSubSubQuestionRepository;
+import org.springframework.beans.BeanUtils;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class FeedbackSubSubQuestionService {
+
+    private final FeedbackSubSubQuestionRepository subSubQuestionRepository;
+    private final FeedbackSubQuestionRepository subQuestionRepository;
+    private final FeedbackMapper feedbackMapper;
+
+    @Transactional
+    public FeedbackSubSubQuestionResponseDto save(FeedbackSubSubQuestionRequestDto dto) {
+        FeedbackSubSubQuestion subSubQuestion = dto.getId() == null
+                ? new FeedbackSubSubQuestion()
+                : subSubQuestionRepository.findById(dto.getId())
+                  .orElseThrow(() -> new FeedbackException(FeedbackException.Type.SUB_SUB_QUESTION_NOT_FOUND));
+
+        FeedbackSubQuestion subQuestion = subQuestionRepository.findById(dto.getSubQuestionId())
+                .orElseThrow(() -> new FeedbackException(FeedbackException.Type.SUB_QUESTION_NOT_FOUND));
+
+        if (!FeedbackQuestionTypes.ALLOWED_TYPES.contains(dto.getQuestionType())) {
+            throw new FeedbackException(FeedbackException.Type.INVALID_QUESTION_TYPE);
+        }
+        BeanUtils.copyProperties(dto, subSubQuestion,
+                "id", "subQuestionId", "questionText", "description",
+                "options", "placeholder", "defaultValue", "isRequired", "isActive");
+
+        subSubQuestion.setRequired(dto.getIsRequired());
+        subSubQuestion.setActive(dto.getIsActive());
+        subSubQuestion.setSubQuestion(subQuestion);
+        subSubQuestion.setQuestionText(feedbackMapper.serialize(dto.getQuestionText()));
+        subSubQuestion.setDescription(feedbackMapper.serialize(dto.getDescription()));
+        subSubQuestion.setOptions(feedbackMapper.serialize(dto.getOptions()));
+        subSubQuestion.setPlaceholder(feedbackMapper.serialize(dto.getPlaceholder()));
+        subSubQuestion.setDefaultValue(feedbackMapper.serialize(dto.getDefaultValue()));
+
+        return toResponse(subSubQuestionRepository.save(subSubQuestion));
+    }
+
+    @Transactional(readOnly = true)
+    public List<FeedbackSubSubQuestionResponseDto> get(Long id, Long subQuestionId) {
+
+        if (id != null) {
+            return List.of(subSubQuestionRepository.findById(id).map(this::toResponse)
+                    .orElseThrow(() -> new FeedbackException(FeedbackException.Type.SUB_SUB_QUESTION_NOT_FOUND)));
+        }
+
+        return (subQuestionId == null
+                ? subSubQuestionRepository.findAll()
+                : subSubQuestionRepository.findBySubQuestion_Id(subQuestionId))
+                .stream().map(this::toResponse).toList();
+    }
+
+    private FeedbackSubSubQuestionResponseDto toResponse(FeedbackSubSubQuestion subSubQuestion) {
+        FeedbackSubSubQuestionResponseDto response = new FeedbackSubSubQuestionResponseDto();
+
+        BeanUtils.copyProperties(subSubQuestion, response,
+                "subQuestion", "questionText", "description", "options",
+                "placeholder", "defaultValue", "required", "active");
+
+        response.setIsRequired(subSubQuestion.isRequired());
+        response.setIsActive(subSubQuestion.isActive());
+        response.setSubQuestionId(subSubQuestion.getSubQuestion().getId());
+        response.setQuestionText(feedbackMapper.deserialize(subSubQuestion.getQuestionText(), FeedbackMapper.STRING_MAP));
+        response.setDescription(feedbackMapper.deserialize(subSubQuestion.getDescription(), FeedbackMapper.STRING_MAP));
+        response.setOptions(feedbackMapper.deserialize(subSubQuestion.getOptions(), FeedbackMapper.OPTIONS_MAP));
+        response.setPlaceholder(feedbackMapper.deserialize(subSubQuestion.getPlaceholder(), FeedbackMapper.STRING_MAP));
+        response.setDefaultValue(feedbackMapper.deserialize(subSubQuestion.getDefaultValue(), FeedbackMapper.STRING_MAP));
+        return response;
+    }
+}

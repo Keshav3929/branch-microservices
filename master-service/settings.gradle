@@ -1,1 +1,3 @@
 rootProject.name = 'master-service'
+
+ includeBuild('../common-service')

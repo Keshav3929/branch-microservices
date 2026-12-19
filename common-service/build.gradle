@@ -1,5 +1,7 @@
+
 plugins {
     id 'java'
+    id 'io.spring.dependency-management' version '1.1.7'
 }
 
 group = 'com'
@@ -15,7 +17,17 @@ repositories {
     mavenCentral()
 }
 
+dependencyManagement {
+    imports {
+        mavenBom 'org.springframework.boot:spring-boot-dependencies:4.1.1'
+    }
+}
+
 dependencies {
     implementation 'org.apache.poi:poi-ooxml:5.4.1'
-    compileOnly 'jakarta.validation:jakarta.validation-api:3.1.1'
+    implementation 'com.fasterxml.jackson.core:jackson-databind'
+    implementation 'org.springframework:spring-context'
+    implementation 'org.springframework:spring-beans'
+
+    compileOnly 'jakarta.validation:jakarta.validation-api'
 }
