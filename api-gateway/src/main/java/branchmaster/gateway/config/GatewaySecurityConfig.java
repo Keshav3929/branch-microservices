@@ -10,6 +10,13 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.servlet.function.RouterFunction;
+import org.springframework.web.servlet.function.ServerResponse;
+
+import static org.springframework.cloud.gateway.server.mvc.filter.LoadBalancerFilterFunctions.lb;
+import static org.springframework.cloud.gateway.server.mvc.handler.GatewayRouterFunctions.route;
+import static org.springframework.cloud.gateway.server.mvc.handler.HandlerFunctions.http;
+import static org.springframework.web.servlet.function.RequestPredicates.path;
 
 @Configuration
 public class GatewaySecurityConfig {
@@ -40,5 +47,14 @@ public class GatewaySecurityConfig {
                         .anyRequest().authenticated());
 
         return http.build();
+    }
+
+    /** Sends the public feedback form to master-service, even if config-server was not ready at startup. */
+    @Bean
+    public RouterFunction<ServerResponse> publicFeedbackRoute() {
+        return route("public-feedback")
+                .route(path("/public/feedback/**"), http())
+                .filter(lb("MASTER-SERVICE"))
+                .build();
     }
 }
