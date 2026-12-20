@@ -14,7 +14,7 @@ public class CorsConfig {
         CorsConfiguration config = new CorsConfiguration();
 
         config.addAllowedOrigin("http://localhost:5173");
-        config.addAllowedOrigin("https://branch-frontend-9hdr.onrender.com/");
+        config.addAllowedOrigin("https://branch-frontend-9hdr.onrender.com");
 
         config.addAllowedMethod("*");
         config.addAllowedHeader("*");
