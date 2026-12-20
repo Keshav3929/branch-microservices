@@ -123,7 +123,7 @@ export default function FeedbackManagement(): React.ReactElement {
       <BranchHeader />
       <PageHeader
         icon={<DomainIcon sx={{ fontSize: 24 }} />}
-        title="Feedback Management"
+        title="Questionnaire Management"
         description="Manage feedback questionnaires and question hierarchies"
         actions={
           <Tooltip title="Reload Feedback Page">

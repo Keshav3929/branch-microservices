@@ -234,6 +234,21 @@ interface FeedbackResponseRequest {
 export const submitResponse = (dto: FeedbackResponseRequest) =>
   axios.post("public/feedback/responses", dto);
 
+export interface FeedbackResponse {
+  id: number;
+  questionnaireId: number;
+  respondentName: string;
+  mobileNumber: string;
+  email: string | null;
+  language: string;
+  questionnaireSnapshot: string;
+  submissionStatus: string;
+  submittedAt: string;
+}
+
+export const getFeedbackResponses = (signal?: AbortSignal) =>
+  unwrap(axios.get<FeedbackResponse[]>("feedback/responses", { signal }));
+
 export interface Session { token: string; username: string; role: "ADMIN" | "USER"; }
 const SESSION_KEYS = ["token", "username", "role"] as const;
 const notifyAuthChanged = () => window.dispatchEvent(new Event("branch-auth-changed"));

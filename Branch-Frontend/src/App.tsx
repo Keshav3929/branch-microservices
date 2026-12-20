@@ -4,6 +4,7 @@ import { Alert, Avatar, IconButton, Tooltip, Typography } from "@mui/material";
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import DomainIcon from "@mui/icons-material/Domain";
 import FeedbackIcon from "@mui/icons-material/Feedback";
+import RateReviewIcon from "@mui/icons-material/RateReview";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import BranchManagement from "./app/pages/branch-activity-board";
@@ -13,8 +14,9 @@ import { getSession } from "./app/branchApi";
 
 const BranchDashboard = lazy(() => import("./app/pages/branch-dashboard"));
 const FeedbackManagement = lazy(() => import("./app/pages/feedback-management"));
+const FeedbackActivityBoard = lazy(() => import("./app/pages/feedback-activity-board"));
 const PublicFeedbackForm = lazy(() => import("./app/pages/public-feedback-form"));
-type Page = "dashboard" | "branch" | "feedback";
+type Page = "dashboard" | "branch" | "feedback" | "feedback-board";
 
 class Guard extends Component<{ children: ReactNode }, { error: string }> {
     state = { error: "" };
@@ -82,7 +84,8 @@ export default function App() {
     const navItems = [
         { id: "dashboard" as const, label: "Dashboard", icon: <DashboardIcon sx={{ fontSize: 20 }} /> },
         { id: "branch" as const, label: "Branch", icon: <DomainIcon sx={{ fontSize: 20 }} /> },
-        { id: "feedback" as const, label: "Feedback", icon: <FeedbackIcon sx={{ fontSize: 20 }} /> }
+        { id: "feedback" as const, label: "Questionnaire & Feedback", icon: <FeedbackIcon sx={{ fontSize: 20 }} /> },
+        { id: "feedback-board" as const, label: "Feedback", icon: <RateReviewIcon sx={{ fontSize: 20 }} /> }
     ];
 
     return (
@@ -153,6 +156,13 @@ export default function App() {
                             <div className="branch-content-wrap">
                                 <FeedbackManagement />
                             </div>
+                        </Suspense>
+                    </Guard>
+                )}
+                {page === "feedback-board" && (
+                    <Guard>
+                        <Suspense fallback={null}>
+                            <FeedbackActivityBoard />
                         </Suspense>
                     </Guard>
                 )}
