@@ -5,7 +5,7 @@ import type {
 } from "../types/BranchSchema";
 import { mandatoryHeaders } from "../types/BranchSchema";
 
-axios.defaults.baseURL = "https://api-gateway-dhyr.onrender.com";
+axios.defaults.baseURL = "https://api-gateway-9bgp.onrender.com";
 axios.defaults.paramsSerializer = { indexes: null };
 
 export interface BranchQuery { page?: number; size?: number; sort?: string; }
