@@ -1,17 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Box, Button, Typography, TextField, RadioGroup, Radio, FormControlLabel, Checkbox, Stack, Divider,
-  Alert, AlertTitle, Avatar, CircularProgress, Paper
+  Alert, AlertTitle, Avatar, CircularProgress, FormHelperText, Paper
 } from "@mui/material";
 import { Language as LanguageIcon, CheckCircle as CheckCircleIcon, Send as SendIcon } from "@mui/icons-material";
 import { useForm, Controller, useWatch } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
-import { getQuestionnaireByQrCode, submitResponse, parseApiError } from "../branchApi";
-import type {
-  FeedbackQuestionnaireSnapshotDto, FeedbackQuestionSnapshotDto,
-  FeedbackSubQuestionSnapshotDto, FeedbackSubSubQuestionSnapshotDto
-} from "../../types/BranchSchema";
+import { getQuestionnaireByQrCode, submitResponse, getErrorMessage } from "../branchApi";
+import type { BaseQuestionSnapshotFields, FeedbackQuestionnaireSnapshotDto } from "../../types/BranchSchema";
 import { showSuccess, showError } from "../../components/SweetAlert";
 
 interface PublicFeedbackFormProps {
@@ -34,168 +31,72 @@ interface VisibilityCondition {
   value: string;
 }
 
-function parseCondition(condition: string | null): VisibilityCondition | null {
-  if (!condition?.trim()) return null;
-  try {
-    const parts = condition.split(",").reduce((acc, part) => {
-      const [key, ...val] = part.split(":");
-      acc[key.trim()] = val.join(":").trim();
-      return acc;
-    }, {} as Record<string, string>);
+interface SnapshotQuestion extends BaseQuestionSnapshotFields {
+  subQuestions?: SnapshotQuestion[];
+  subSubQuestions?: SnapshotQuestion[];
+}
 
-    if (!parts.questionId || !parts.operator || !parts.value) {
-      return null;
-    }
-    return {
-      questionId: parseInt(parts.questionId, 10),
-      operator: parts.operator as "equals" | "notEquals" | "contains" | "notContains",
-      value: parts.value,
-    };
+interface VisibleQuestion {
+  key: string;
+  question: SnapshotQuestion;
+  children: VisibleQuestion[];
+}
+
+// Ids can repeat between the three levels, so each level has its own answer key
+const KEY_PREFIXES = ["q_", "sq_", "ssq_"];
+
+function parseCondition(condition: string | null): VisibilityCondition | null {
+  if (!condition) return null;
+  try {
+    return JSON.parse(condition) as VisibilityCondition;
   } catch {
     return null;
   }
 }
 
-function evaluateCondition(condition: string | null, answers: Record<string, unknown>): boolean {
-  const parsed = parseCondition(condition);
-  if (!parsed) return true;
+// A child question checks its parent's answer
+function isVisible(question: SnapshotQuestion, parentKey: string | null, answers: Record<string, unknown>): boolean {
+  const condition = parseCondition(question.visibilityCondition);
+  if (!condition) return true;
 
-  const answer = answers[`q_${parsed.questionId}`];
-  if (answer === undefined || answer === null || answer === "") return false;
+  const answer = answers[parentKey ?? `q_${condition.questionId}`];
+  if (!isAnswered(answer)) return false;
 
-  const answerStr = Array.isArray(answer) ? answer.join(",") : String(answer);
+  const values = Array.isArray(answer) ? answer.map(String) : [String(answer)];
+  const isSame = values.length === 1 && values[0] === condition.value;
+  const isFound = Array.isArray(answer) ? values.includes(condition.value) : values[0].includes(condition.value);
 
-  switch (parsed.operator) {
-    case "equals":
-      return answerStr === parsed.value;
-    case "notEquals":
-      return answerStr !== parsed.value;
-    case "contains":
-      return answerStr.includes(parsed.value);
-    case "notContains":
-      return !answerStr.includes(parsed.value);
-    default:
-      return true;
+  switch (condition.operator) {
+    case "equals": return isSame;
+    case "notEquals": return !isSame;
+    case "contains": return isFound;
+    case "notContains": return !isFound;
+    default: return true;
   }
 }
 
-interface VisibleQuestion {
-  id: number;
-  questionText: Record<string, string>;
-  description?: Record<string, string> | null;
-  questionType: string;
-  options?: Record<string, string[]> | null;
-  placeholder?: Record<string, string> | null;
-  isRequired: boolean;
-  visibilityCondition?: string | null;
-  subQuestions?: VisibleQuestion[];
-  subSubQuestions?: VisibleQuestion[];
-  [key: string]: unknown;
-}
-
-/**
- * Recursively filters questions and their descendants based on visibility conditions.
- * Returns only questions that should be visible, with their visible descendants.
- */
-function getVisibleQuestions<T extends VisibleQuestion>(
-  questions: T[],
-  answers: Record<string, unknown>
-): T[] {
+// Hidden questions are left out together with everything under them
+function getVisibleQuestions(
+  questions: SnapshotQuestion[], answers: Record<string, unknown>, level = 0, parentKey: string | null = null
+): VisibleQuestion[] {
   return questions
-    .filter((q) => evaluateCondition(q.visibilityCondition ?? null, answers))
-    .map((q) => {
-      const visibleSubQuestions = q.subQuestions
-        ? getVisibleQuestions(q.subQuestions, answers)
-        : undefined;
-
-      const visibleSubSubQuestions = q.subSubQuestions
-        ? getVisibleQuestions(q.subSubQuestions, answers)
-        : undefined;
-
-      return {
-        ...q,
-        ...(visibleSubQuestions && { subQuestions: visibleSubQuestions }),
-        ...(visibleSubSubQuestions && { subSubQuestions: visibleSubSubQuestions }),
-      };
+    .filter((question) => isVisible(question, parentKey, answers))
+    .map((question) => {
+      const key = KEY_PREFIXES[level] + question.id;
+      const children = question.subQuestions ?? question.subSubQuestions ?? [];
+      return { key, question, children: getVisibleQuestions(children, answers, level + 1, key) };
     });
 }
 
-/**
- * Collects all question IDs from a question and its visible descendants.
- * Only includes questions that are currently visible.
- */
-function collectVisibleQuestionIds(
-  questions: (FeedbackQuestionSnapshotDto | FeedbackSubQuestionSnapshotDto | FeedbackSubSubQuestionSnapshotDto)[],
-  answers: Record<string, unknown>
-): number[] {
-  const ids: number[] = [];
-
-  function collect(qs: (FeedbackQuestionSnapshotDto | FeedbackSubQuestionSnapshotDto | FeedbackSubSubQuestionSnapshotDto)[]) {
-    for (const q of qs) {
-      if (evaluateCondition(q.visibilityCondition ?? null, answers)) {
-        ids.push(q.id);
-        if ("subQuestions" in q && q.subQuestions) {
-          collect(q.subQuestions as (FeedbackQuestionSnapshotDto | FeedbackSubQuestionSnapshotDto | FeedbackSubSubQuestionSnapshotDto)[]);
-        }
-        if ("subSubQuestions" in q && q.subSubQuestions) {
-          collect(q.subSubQuestions as (FeedbackQuestionSnapshotDto | FeedbackSubQuestionSnapshotDto | FeedbackSubSubQuestionSnapshotDto)[]);
-        }
-      }
-    }
-  }
-
-  collect(questions);
-  return ids;
+// One simple list of parents and children, used for progress, checking and submit
+function toList(questions: VisibleQuestion[]): VisibleQuestion[] {
+  return questions.flatMap((q) => [q, ...toList(q.children)]);
 }
 
-function countQuestions(questions: (FeedbackQuestionSnapshotDto | FeedbackSubQuestionSnapshotDto | FeedbackSubSubQuestionSnapshotDto)[]): number {
-  let count = 0;
-  for (const q of questions) {
-    count++;
-    if ("subQuestions" in q && q.subQuestions) {
-      count += countQuestions(q.subQuestions as (FeedbackQuestionSnapshotDto | FeedbackSubQuestionSnapshotDto | FeedbackSubSubQuestionSnapshotDto)[]);
-    }
-    if ("subSubQuestions" in q && q.subSubQuestions) {
-      count += countQuestions(q.subSubQuestions as (FeedbackQuestionSnapshotDto | FeedbackSubQuestionSnapshotDto | FeedbackSubSubQuestionSnapshotDto)[]);
-    }
-  }
-  return count;
-}
-
-/**
- * Checks if a value is considered "answered" for a given question type.
- * Empty strings, missing values, empty arrays, and unanswered ratings return false.
- */
-function isAnswered(value: unknown, questionType: string): boolean {
-  if (value === undefined || value === null || value === "") return false;
-  if (Array.isArray(value) && value.length === 0) return false;
-  if (questionType === "STAR_RATING" && typeof value !== "number") return false;
-  if (questionType === "EMOJI_RATING" && typeof value !== "string") return false;
-  return true;
-}
-
-/**
- * Recursively validates all visible required questions.
- * Returns an array of { id: number; message: string } for unanswered required questions.
- */
-function validateVisibleRequiredQuestions(
-  questions: VisibleQuestion[],
-  answers: Record<string, unknown>
-): { id: number; message: string }[] {
-  const errors: { id: number; message: string }[] = [];
-
-  for (const q of questions) {
-    if (q.isRequired && !isAnswered(answers[`q_${q.id}`], q.questionType)) {
-      errors.push({ id: q.id, message: "This field is required" });
-    }
-    if (q.subQuestions?.length) {
-      errors.push(...validateVisibleRequiredQuestions(q.subQuestions, answers));
-    }
-    if (q.subSubQuestions?.length) {
-      errors.push(...validateVisibleRequiredQuestions(q.subSubQuestions, answers));
-    }
-  }
-  return errors;
+function isAnswered(value: unknown): boolean {
+  if (value === undefined || value === null) return false;
+  if (Array.isArray(value)) return value.length > 0;
+  return String(value).trim() !== "";
 }
 
 export default function PublicFeedbackForm({ qrCode, onSubmit }: PublicFeedbackFormProps) {
@@ -225,7 +126,7 @@ export default function PublicFeedbackForm({ qrCode, onSubmit }: PublicFeedbackF
       })
       .catch((err) => {
         if (!controller.signal.aborted) {
-          setErrorMessage(err?.message ?? "Failed to load questionnaire. The QR code may be invalid or expired.");
+          setErrorMessage(getErrorMessage(err, "Failed to load questionnaire. The QR code may be invalid or expired."));
         }
       })
       .finally(() => {
@@ -239,59 +140,39 @@ export default function PublicFeedbackForm({ qrCode, onSubmit }: PublicFeedbackF
     [snapshot, answers]
   );
 
-  const totalQuestions = useMemo(() => countQuestions(visibleQuestions), [visibleQuestions]);
+  const questionList = useMemo(() => toList(visibleQuestions), [visibleQuestions]);
+  const totalQuestions = questionList.length;
+  const answeredCount = questionList.filter((q) => isAnswered(answers[q.key])).length;
 
-  const answeredCount = useMemo(() => {
-    let count = 0;
-    for (const [key, value] of Object.entries(answers)) {
-      if (key.startsWith("q_") && value != null && value !== "") {
-        if (Array.isArray(value) && value.length === 0) continue;
-        count++;
-      }
-    }
-    return count;
-  }, [answers]);
+  // Returns true when every required question on the screen is answered
+  const checkRequiredQuestions = () => {
+    const missing = questionList.filter((q) => q.question.isRequired && !isAnswered(answers[q.key]));
+    missing.forEach((q) => setError(q.key, { type: "required", message: "This field is required" }));
+    return missing.length === 0;
+  };
 
   const onSubmitForm = handleSubmit(async (values) => {
     if (!snapshot) return;
 
-    // Validate all visible required questions before submitting
-    const validationErrors = validateVisibleRequiredQuestions(visibleQuestions, answers);
-    if (validationErrors.length > 0) {
-      validationErrors.forEach(({ id, message }) => {
-        setError(`q_${id}`, { type: "required", message });
-      });
+    if (!checkRequiredQuestions()) {
       await showError("Validation Error", "Please answer all required questions");
       return;
     }
 
-    // Clear any previous validation errors
-    validationErrors.forEach(({ id }) => {
-      clearErrors(`q_${id}`);
-    });
-
     setSubmitting(true);
     try {
-      // Collect IDs of all currently visible questions and their visible descendants
-      const visibleIds = collectVisibleQuestionIds(snapshot.questions, answers);
-
-      // Only submit answers for visible questions
+      // Only answers of questions on the screen are sent
       const responseMap: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(answers)) {
-        if (key.startsWith("q_")) {
-          const qid = parseInt(key.slice(2), 10);
-          if (visibleIds.includes(qid) && value !== undefined && value !== "") {
-            responseMap[key] = value;
-          }
-        }
-      }
+      questionList.forEach((q) => {
+        if (isAnswered(answers[q.key])) responseMap[q.key] = answers[q.key];
+      });
 
       await submitResponse({
         questionnaireId: snapshot.id,
         qrCodeId: snapshot.qrCode?.id ?? 0,
         respondentName: values.respondentName,
         mobileNumber: values.mobileNumber,
-        email: values.email ?? null,
+        email: values.email || null,
         language: values.language,
         responses: responseMap,
       });
@@ -300,104 +181,83 @@ export default function PublicFeedbackForm({ qrCode, onSubmit }: PublicFeedbackF
       if (onSubmit) onSubmit();
       await showSuccess("Thank You!", "Your feedback has been submitted successfully.");
     } catch (err: unknown) {
-      const { message } = parseApiError(err);
-      await showError("Error!", message ?? "Failed to submit feedback. Please try again.");
+      await showError("Error!", getErrorMessage(err, "Failed to submit feedback. Please try again."));
     } finally {
       setSubmitting(false);
     }
-  });
+  }, () => { checkRequiredQuestions(); });
 
-  const setQuestionValue = (id: number, value: unknown) => setValue(`q_${id}`, value, { shouldValidate: true, shouldDirty: true });
+  const setAnswer = (key: string, value: unknown) => {
+    setValue(key, value, { shouldDirty: true });
+    clearErrors(key);
+  };
 
-  const renderQuestion = (q: VisibleQuestion, level = 0) => {
-    const value = answers[`q_${q.id}`];
-    const isRequired = q.isRequired;
+  const renderQuestion = ({ key, question: q, children }: VisibleQuestion, level = 0) => {
+    const value = answers[key];
+    const errorMessage = errors[key]?.message;
     const description = q.description?.[selectedLanguage] || q.description?.en;
-    const options = q.options?.[selectedLanguage] || q.options?.en || [];
     const placeholder = q.placeholder?.[selectedLanguage] || q.placeholder?.en;
-    const showOptions = options.length > 0;
+    const isText = q.questionType === "TEXT_FIELD" || q.questionType === "TEXT_AREA";
 
-    const handleChange = (val: unknown) => setQuestionValue(q.id, val);
-    const renderError = (id: number) => !!errors[`q_${id}`];
+    // The English option is saved as the answer, so conditions work in both languages
+    const options = (q.options?.en ?? (q.questionType === "YES_NO" ? ["Yes", "No"] : [])).map((option, i) => ({
+      value: option,
+      label: q.options?.[selectedLanguage]?.[i] || option,
+    }));
+
+    const handleChange = (val: unknown) => setAnswer(key, val);
 
     return (
-      <Box key={q.id} sx={{ ml: level * 2, borderLeft: level > 0 ? "2px solid" : "none", borderColor: "divider", pl: 2, mt: 1 }}>
+      <Box key={key} sx={{ ml: level * 2, borderLeft: level > 0 ? "2px solid" : "none", borderColor: "divider", pl: 2, mt: 1 }}>
         <Stack direction="column" spacing={1} sx={{ width: "100%" }}>
           <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1 }}>
             <Typography variant="subtitle1" sx={{ fontWeight: 600, flex: 1 }}>
               {q.questionText[selectedLanguage] || q.questionText.en || `Question ${q.id}`}
-              {isRequired && <span style={{ color: "red", marginLeft: 4 }}> *</span>}
+              {q.isRequired && <span style={{ color: "red", marginLeft: 4 }}> *</span>}
             </Typography>
           </Box>
           {description && <Typography variant="body2" color="text.secondary">{description}</Typography>}
 
-          {q.questionType === "TEXT_FIELD" && (
+          {isText && (
             <TextField
               fullWidth
               size="small"
+              multiline={q.questionType === "TEXT_AREA"}
+              rows={q.questionType === "TEXT_AREA" ? 4 : undefined}
               placeholder={placeholder}
-              value={value as string}
+              value={(value as string) ?? ""}
               onChange={(e) => handleChange(e.target.value)}
-              error={renderError(q.id)}
-              helperText={errors[`q_${q.id}`]?.message}
-              inputProps={{ "aria-required": isRequired }}
+              error={!!errorMessage}
+              inputProps={{ "aria-required": q.isRequired }}
             />
           )}
 
-          {q.questionType === "TEXT_AREA" && (
-            <TextField
-              fullWidth
-              size="small"
-              multiline
-              rows={4}
-              placeholder={placeholder}
-              value={value as string}
-              onChange={(e) => handleChange(e.target.value)}
-              error={!!errors[`q_${q.id}`]}
-              helperText={errors[`q_${q.id}`]?.message}
-              inputProps={{ "aria-required": isRequired }}
-            />
-          )}
-
-          {q.questionType === "SINGLE_SELECT" && showOptions && (
-            <RadioGroup
-              value={value as string}
-              onChange={(e) => handleChange(e.target.value)}
-              row
-              sx={{ mt: 1 }}
-            >
+          {(q.questionType === "SINGLE_SELECT" || q.questionType === "YES_NO") && (
+            <RadioGroup value={(value as string) ?? ""} onChange={(e) => handleChange(e.target.value)} row sx={{ mt: 1 }}>
               {options.map((opt) => (
-                <FormControlLabel key={opt} value={opt} control={<Radio />} label={opt} labelPlacement="end" />
+                <FormControlLabel key={opt.value} value={opt.value} control={<Radio />} label={opt.label} />
               ))}
             </RadioGroup>
           )}
 
-          {q.questionType === "MULTI_SELECT" && showOptions && (
+          {q.questionType === "MULTI_SELECT" && (
             <Box sx={{ display: "flex", flexDirection: "column", gap: 1, mt: 1 }}>
               {options.map((opt) => (
                 <FormControlLabel
-                  key={opt}
+                  key={opt.value}
                   control={
                     <Checkbox
-                      checked={(value as string[])?.includes(opt) ?? false}
+                      checked={(value as string[])?.includes(opt.value) ?? false}
                       onChange={(e) => {
                         const current = (value as string[]) ?? [];
-                        handleChange(e.target.checked ? [...current, opt] : current.filter((v) => v !== opt));
+                        handleChange(e.target.checked ? [...current, opt.value] : current.filter((v) => v !== opt.value));
                       }}
                     />
                   }
-                  label={opt}
-                  labelPlacement="end"
+                  label={opt.label}
                 />
               ))}
             </Box>
-          )}
-
-          {q.questionType === "YES_NO" && (
-            <RadioGroup value={value as string} onChange={(e) => handleChange(e.target.value)} row sx={{ mt: 1 }}>
-              <FormControlLabel value="Yes" control={<Radio />} label="Yes" labelPlacement="end" />
-              <FormControlLabel value="No" control={<Radio />} label="No" labelPlacement="end" />
-            </RadioGroup>
           )}
 
           {q.questionType === "STAR_RATING" && (
@@ -405,6 +265,7 @@ export default function PublicFeedbackForm({ qrCode, onSubmit }: PublicFeedbackF
               {[1, 2, 3, 4, 5].map((star) => (
                 <Button
                   key={star}
+                  aria-label={`${star} star`}
                   variant={Number(value) === star ? "contained" : "outlined"}
                   color="warning"
                   onClick={() => handleChange(star)}
@@ -416,36 +277,27 @@ export default function PublicFeedbackForm({ qrCode, onSubmit }: PublicFeedbackF
             </Box>
           )}
 
-          {q.questionType === "EMOJI_RATING" && showOptions && (
+          {q.questionType === "EMOJI_RATING" && (
             <Box sx={{ display: "flex", gap: 1, mt: 1 }}>
-              {options.map((opt, i) => (
+              {options.map((opt) => (
                 <Button
-                  key={i}
-                  variant={value === opt ? "contained" : "outlined"}
-                  onClick={() => handleChange(opt)}
+                  key={opt.value}
+                  variant={value === opt.value ? "contained" : "outlined"}
+                  onClick={() => handleChange(opt.value)}
                   sx={{ fontSize: 24, minWidth: 56 }}
                 >
-                  {opt}
+                  {opt.label}
                 </Button>
               ))}
             </Box>
           )}
 
-          {("subQuestions" in q && q.subQuestions?.length) && (
-            <Box sx={{ mt: 2 }}>
-              <Divider sx={{ mb: 2 }} />
-              {q.subQuestions
-                ?.filter((sq) => evaluateCondition(sq.visibilityCondition ?? null, answers))
-                .map((sq) => renderQuestion(sq, level + 1))}
-            </Box>
-          )}
+          {errorMessage && <FormHelperText error>{errorMessage}</FormHelperText>}
 
-          {("subSubQuestions" in q && q.subSubQuestions?.length) && (
+          {children.length > 0 && (
             <Box sx={{ mt: 2 }}>
               <Divider sx={{ mb: 2 }} />
-              {q.subSubQuestions
-                ?.filter((sq) => evaluateCondition(sq.visibilityCondition ?? null, answers))
-                .map((sq) => renderQuestion(sq, level + 1))}
+              {children.map((child) => renderQuestion(child, level + 1))}
             </Box>
           )}
         </Stack>
@@ -495,7 +347,7 @@ export default function PublicFeedbackForm({ qrCode, onSubmit }: PublicFeedbackF
   const progress = totalQuestions > 0 ? Math.round((answeredCount / totalQuestions) * 100) : 0;
 
   return (
-    <Box sx={{ maxWidth: 700, mx: "auto", px: 2, py: 4 }}>
+    <Box sx={{ width: "100%", maxWidth: 700, mx: "auto", px: 2, py: 4 }}>
       <Paper elevation={2} sx={{ p: { xs: 2, sm: 4 }, borderRadius: 3 }}>
         <Box sx={{ textAlign: "center", mb: 4 }}>
           <Avatar sx={{ width: 60, height: 60, bgcolor: "primary.main", mx: "auto", mb: 2 }}>
@@ -531,7 +383,7 @@ export default function PublicFeedbackForm({ qrCode, onSubmit }: PublicFeedbackF
             Progress: {answeredCount} / {totalQuestions} questions ({progress}%)
           </Typography>
           <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
-            {[0, 25, 50, 75, 100].map((p) => (
+            {[20, 40, 60, 80, 100].map((p) => (
               <Box
                 key={p}
                 sx={{

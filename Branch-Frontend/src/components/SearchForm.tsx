@@ -456,6 +456,7 @@ export default function SearchForm<T extends Record<string, unknown>>({
                       }}
                       size="small"
                       SelectProps={{ native: true }}
+                      InputLabelProps={{ shrink: true }}
                       sx={{ minWidth: 180 }}
                     >
                       <option value="">All</option>

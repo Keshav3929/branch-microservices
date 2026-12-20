@@ -24,7 +24,7 @@ public class FeedbackSubQuestionResponseDto {
     private Boolean isRequired;
     private Integer displayOrder;
     private Boolean isActive;
-    private Long subSubQuestions;
+    private List<FeedbackSubSubQuestionResponseDto> subSubQuestions;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

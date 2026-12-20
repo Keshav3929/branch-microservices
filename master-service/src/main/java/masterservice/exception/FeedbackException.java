@@ -32,6 +32,11 @@ public class FeedbackException extends RuntimeException {
         FEEDBACK_RESPONSE_NOT_FOUND("Feedback response not found", HttpStatus.NOT_FOUND, null),
         INVALID_REQUEST("Invalid request", HttpStatus.BAD_REQUEST, null),
         INVALID_QUESTION_TYPE("Invalid question type", HttpStatus.CONFLICT, "questionType"),
+        QUESTION_TEXT_REQUIRED("English question text is required", HttpStatus.BAD_REQUEST, "questionText"),
+        OPTIONS_REQUIRED("Please add at least one English option and do not leave any option empty", HttpStatus.BAD_REQUEST, "options"),
+        INVALID_VISIBILITY_CONDITION("Visibility condition is not valid", HttpStatus.BAD_REQUEST, "visibilityCondition"),
+        INVALID_JSON("Question configuration is not valid JSON", HttpStatus.BAD_REQUEST, null),
+        PARENT_CHANGE_NOT_ALLOWED("Question cannot be moved to another parent", HttpStatus.BAD_REQUEST, null),
         DISPLAYMODE_NOT_APPLICABLE("Invalid DisplayMode", HttpStatus.BAD_REQUEST, "displayMode");
 
         private final String message;

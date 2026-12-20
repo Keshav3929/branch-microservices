@@ -21,6 +21,7 @@ public class FeedbackQuestionnaireSnapshotDto {
     private LocalDate startDate;
     private LocalDate endDate;
     private List<QuestionSnapshot> questions;
+    private FeedbackQrCodeResponseDto qrCode;
 
     @Getter
     @Setter

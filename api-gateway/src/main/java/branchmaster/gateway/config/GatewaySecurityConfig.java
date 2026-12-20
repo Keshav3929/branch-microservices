@@ -34,6 +34,7 @@ public class GatewaySecurityConfig {
                         .requestMatchers(
                                 "/auth/login",
                                 "/auth/register",
+                                "/public/feedback/**",
                                 "/actuator/health"
                         ).permitAll()
                         .anyRequest().authenticated());

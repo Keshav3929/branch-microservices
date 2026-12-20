@@ -25,7 +25,7 @@ public class FeedbackQuestionResponseDto {
     private Integer displayOrder;
     private String sectionName;
     private Integer sectionOrder;
-    private Long subQuestions;
+    private List<FeedbackSubQuestionResponseDto> subQuestions;
     private Boolean isActive;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

@@ -12,6 +12,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
@@ -40,6 +41,7 @@ public class FeedbackQuestion {
 
     @JsonManagedReference("question-subQuestions")
     @OneToMany(mappedBy = "question", fetch = FetchType.LAZY)
+    @OrderBy("displayOrder")
     private List<FeedbackSubQuestion> subQuestions;
 
     @Column(nullable = false, columnDefinition = "JSON")

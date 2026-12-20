@@ -22,7 +22,7 @@ spring:
             - id: master-service
               uri: lb://MASTER-SERVICE
               predicates:
-                 - Path=/dropdown/**,/feedback/**
+                 - Path=/dropdown/**,/feedback/**,/public/feedback/**
 
             - id: common-service
               uri: lb://COMMON-SERVICE

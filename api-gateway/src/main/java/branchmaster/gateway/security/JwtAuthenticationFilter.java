@@ -38,6 +38,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         return "OPTIONS".equalsIgnoreCase(request.getMethod())
                 || ("POST".equalsIgnoreCase(request.getMethod())
                 && ("/auth/login".equals(path) || "/auth/register".equals(path)))
+                || path.startsWith("/public/feedback/")
                 || "/actuator/health".equals(path);
     }
 

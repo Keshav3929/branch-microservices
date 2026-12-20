@@ -1,30 +1,32 @@
 import { useRef } from "react";
-import { Box, Typography, Button, IconButton, Tooltip } from "@mui/material";
+import { Alert, Box, Typography, Button, IconButton, Tooltip } from "@mui/material";
 import { Close as CloseIcon, ContentCopy as CopyIcon, Download as DownloadIcon } from "@mui/icons-material";
 import { Dialog, DialogTitle, DialogContent, DialogActions } from "@mui/material";
 import { QRCodeSVG as QRCode } from "qrcode.react";
 import type { FeedbackQuestionnaire } from "../../types/BranchSchema";
-import { showSuccess } from "../../components/SweetAlert";
+import { showSuccess, showError } from "../../components/SweetAlert";
 
 interface QRCodeDialogProps {
   questionnaire: FeedbackQuestionnaire | null;
   onClose: () => void;
 }
 
-function computeQrUrl(questionnaire: FeedbackQuestionnaire): string {
+// App.tsx opens the public form when the address has qrCode, so the home page link works on any hosting
+function computeQrUrl(questionnaire: FeedbackQuestionnaire | null): string {
   if (!questionnaire?.qrCode?.qrCode) return "";
-  const baseUrl = window.location.origin;
-  return `${baseUrl}/public/feedback?qrCode=${questionnaire.qrCode.qrCode}`;
+  return `${window.location.origin}/?qrCode=${questionnaire.qrCode.qrCode}`;
 }
 
 export default function QRCodeDialog({ questionnaire, onClose }: QRCodeDialogProps) {
   const svgRef = useRef<SVGSVGElement>(null);
-  const qrUrl = computeQrUrl(questionnaire!);
+  const qrUrl = computeQrUrl(questionnaire);
 
   const copyUrl = async () => {
-    if (qrUrl) {
+    try {
       await navigator.clipboard.writeText(qrUrl);
       await showSuccess("Copied!", "Public questionnaire URL copied to clipboard.");
+    } catch {
+      await showError("Error!", "Could not copy the URL. Please select the URL and copy it manually.");
     }
   };
 
@@ -41,13 +43,13 @@ export default function QRCodeDialog({ questionnaire, onClose }: QRCodeDialogPro
     }
   };
 
-  if (!questionnaire?.qrCode) return null;
+  if (!questionnaire) return null;
 
   return (
-    <Dialog open={!!questionnaire} onClose={onClose} maxWidth="sm" fullWidth>
+    <Dialog open onClose={onClose} maxWidth="sm" fullWidth>
       <DialogTitle sx={{ bgcolor: "#0f172a", color: "#fff", p: 2 }}>
         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
-          <Typography variant="h6" fontWeight={700}>
+          <Typography variant="h6" component="span" fontWeight={700}>
             QR Code: {questionnaire.questionnaireName}
           </Typography>
           <Tooltip title="Close">
@@ -58,34 +60,42 @@ export default function QRCodeDialog({ questionnaire, onClose }: QRCodeDialogPro
         </Box>
       </DialogTitle>
       <DialogContent sx={{ p: 3, textAlign: "center" }}>
-        <Box sx={{ mb: 2 }}>
-          <QRCode
-            value={qrUrl}
-            size={200}
-            level="M"
-            ref={svgRef}
-            includeMargin={true}
-          />
-        </Box>
-        <Box sx={{ mb: 2, p: 2, bgcolor: "action.hover", borderRadius: 2 }}>
-          <Typography variant="body2" color="text.secondary" display="block" gutterBottom>
-            Public Questionnaire URL
-          </Typography>
-          <Typography variant="body1" fontFamily="monospace" sx={{ wordBreak: "break-all" }}>
-            {qrUrl}
-          </Typography>
-        </Box>
-        <Box sx={{ mb: 2, color: "text.secondary" }}>
-          <Typography variant="caption">
-            Token: {questionnaire.qrCode.qrCode}
-          </Typography>
-        </Box>
+        {!qrUrl && (
+          <Alert severity="warning" sx={{ mt: 2 }}>No QR code is available for this questionnaire.</Alert>
+        )}
+
+        {qrUrl && (
+          <>
+            <Box sx={{ mb: 2 }}>
+              <QRCode
+                value={qrUrl}
+                size={200}
+                level="M"
+                ref={svgRef}
+                includeMargin={true}
+              />
+            </Box>
+            <Box sx={{ mb: 2, p: 2, bgcolor: "action.hover", borderRadius: 2 }}>
+              <Typography variant="body2" color="text.secondary" display="block" gutterBottom>
+                Public Questionnaire URL
+              </Typography>
+              <Typography variant="body1" fontFamily="monospace" sx={{ wordBreak: "break-all" }}>
+                {qrUrl}
+              </Typography>
+            </Box>
+            <Box sx={{ mb: 2, color: "text.secondary" }}>
+              <Typography variant="caption">
+                Token: {questionnaire.qrCode?.qrCode}
+              </Typography>
+            </Box>
+          </>
+        )}
       </DialogContent>
       <DialogActions sx={{ justifyContent: "center", gap: 2 }}>
-        <Button variant="outlined" startIcon={<CopyIcon />} onClick={copyUrl}>
+        <Button variant="outlined" startIcon={<CopyIcon />} onClick={copyUrl} disabled={!qrUrl}>
           Copy URL
         </Button>
-        <Button variant="outlined" startIcon={<DownloadIcon />} onClick={downloadQr}>
+        <Button variant="outlined" startIcon={<DownloadIcon />} onClick={downloadQr} disabled={!qrUrl}>
           Download QR
         </Button>
         <Button variant="contained" color="primary" onClick={onClose}>

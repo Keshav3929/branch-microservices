@@ -1,6 +1,7 @@
 package masterservice.service;
 
 import lombok.RequiredArgsConstructor;
+import masterservice.dto.FeedbackQrCodeResponseDto;
 import masterservice.dto.FeedbackQuestionnaireSnapshotDto;
 import masterservice.dto.FeedbackResponseRequestDto;
 import masterservice.dto.FeedbackResponseResponseDto;
@@ -9,6 +10,7 @@ import masterservice.entity.FeedbackQrCode;
 import masterservice.exception.FeedbackException;
 import masterservice.repository.FeedbackQuestionnaireRepository;
 import masterservice.repository.FeedbackQrCodeRepository;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,13 +30,21 @@ public class FeedbackPublicService {
         if (!qr.isStatus()) {
             throw new FeedbackException(FeedbackException.Type.INVALID_REQUEST);
         }
-        return getQuestionnaireById(qr.getQuestionnaireId());
+
+        FeedbackQrCodeResponseDto qrCodeResponse = new FeedbackQrCodeResponseDto();
+        BeanUtils.copyProperties(qr, qrCodeResponse);
+
+        // The form needs the QR code id to submit the response
+        FeedbackQuestionnaireSnapshotDto snapshot = getQuestionnaireById(qr.getQuestionnaireId());
+        snapshot.setQrCode(qrCodeResponse);
+        return snapshot;
     }
 
     private FeedbackQuestionnaireSnapshotDto getQuestionnaireById(Long id) {
         FeedbackQuestionnaire questionnaire = questionnaireRepository.findById(id)
                 .orElseThrow(() -> new FeedbackException(FeedbackException.Type.QUESTIONNAIRE_NOT_FOUND));
 
+        responseService.checkAvailable(questionnaire);
         return responseService.buildSnapshot(questionnaire);
     }
 

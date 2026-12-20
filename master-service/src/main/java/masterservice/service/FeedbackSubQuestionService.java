@@ -1,7 +1,6 @@
 package masterservice.service;
 
 import commonservice.FeedbackMapper;
-import commonservice.FeedbackQuestionTypes;
 import lombok.RequiredArgsConstructor;
 import masterservice.dto.FeedbackSubQuestionRequestDto;
 import masterservice.dto.FeedbackSubQuestionResponseDto;
@@ -10,7 +9,6 @@ import masterservice.entity.FeedbackSubQuestion;
 import masterservice.exception.FeedbackException;
 import masterservice.repository.FeedbackQuestionRepository;
 import masterservice.repository.FeedbackSubQuestionRepository;
-import masterservice.repository.FeedbackSubSubQuestionRepository;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,7 +22,8 @@ public class FeedbackSubQuestionService {
     private final FeedbackSubQuestionRepository subQuestionRepository;
     private final FeedbackQuestionRepository questionRepository;
     private final FeedbackMapper mapper;
-    private final FeedbackSubSubQuestionRepository subSubQuestionRepository;
+    private final FeedbackSubSubQuestionService subSubQuestionService;
+    private final FeedbackQuestionRules questionRules;
 
     @Transactional
     public FeedbackSubQuestionResponseDto save(FeedbackSubQuestionRequestDto dto) {
@@ -37,9 +36,11 @@ public class FeedbackSubQuestionService {
         FeedbackQuestion question = questionRepository.findById(dto.getQuestionId())
                 .orElseThrow(() -> new FeedbackException(FeedbackException.Type.QUESTION_NOT_FOUND));
 
-        if (!FeedbackQuestionTypes.ALLOWED_TYPES.contains(dto.getQuestionType())) {
-            throw new FeedbackException(FeedbackException.Type.INVALID_QUESTION_TYPE);
+        if (subQuestion.getId() != null && !subQuestion.getQuestion().getId().equals(dto.getQuestionId())) {
+            throw new FeedbackException(FeedbackException.Type.PARENT_CHANGE_NOT_ALLOWED);
         }
+        questionRules.validate(dto.getQuestionType(), dto.getQuestionText(), dto.getOptions(),
+                dto.getVisibilityCondition(), dto.getQuestionId());
 
         BeanUtils.copyProperties(dto, subQuestion,
                 "id", "questionId", "question", "questionText", "description",
@@ -50,7 +51,9 @@ public class FeedbackSubQuestionService {
         subQuestion.setActive(dto.getIsActive());
         subQuestion.setQuestionText(mapper.serialize(dto.getQuestionText()));
         subQuestion.setDescription(mapper.serialize(dto.getDescription()));
-        subQuestion.setOptions(mapper.serialize(dto.getOptions()));
+        subQuestion.setOptions(mapper.serialize(questionRules.getOptionsToSave(dto.getQuestionType(), dto.getOptions())));
+        subQuestion.setValidationConfig(questionRules.cleanJson(dto.getValidationConfig()));
+        subQuestion.setVisibilityCondition(questionRules.cleanJson(dto.getVisibilityCondition()));
         subQuestion.setPlaceholder(mapper.serialize(dto.getPlaceholder()));
         subQuestion.setDefaultValue(mapper.serialize(dto.getDefaultValue()));
 
@@ -67,7 +70,18 @@ public class FeedbackSubQuestionService {
         }
         return (questionId == null
                 ? subQuestionRepository.findAll()
-                : subQuestionRepository.findByQuestion_Id(questionId)).stream().map(this::toResponse).toList();
+                : subQuestionRepository.findByQuestion_IdOrderByDisplayOrder(questionId)).stream().map(this::toResponse).toList();
+    }
+
+    /** Soft delete: the row stays in the database as inactive. */
+    @Transactional
+    public String deleteById(Long id) {
+        FeedbackSubQuestion subQuestion = subQuestionRepository.findById(id)
+                .orElseThrow(() -> new FeedbackException(FeedbackException.Type.SUB_QUESTION_NOT_FOUND));
+
+        subQuestion.setActive(false);
+        subQuestionRepository.save(subQuestion);
+        return "Sub-question deactivated successfully";
     }
 
     private FeedbackSubQuestionResponseDto toResponse(FeedbackSubQuestion question) {
@@ -76,7 +90,7 @@ public class FeedbackSubQuestionService {
 
         BeanUtils.copyProperties(question, response,
                 "question", "questionText", "description", "options",
-                "placeholder", "defaultValue", "required", "active");
+                "placeholder", "defaultValue", "required", "active", "subSubQuestions");
 
         response.setQuestionId(question.getQuestion().getId());
         response.setIsRequired(question.isRequired());
@@ -88,7 +102,7 @@ public class FeedbackSubQuestionService {
         response.setPlaceholder(mapper.deserialize(question.getPlaceholder(), FeedbackMapper.STRING_MAP));
         response.setDefaultValue(mapper.deserialize(question.getDefaultValue(), FeedbackMapper.STRING_MAP));
 
-        response.setSubSubQuestions(subSubQuestionRepository.countBySubQuestion_Id(question.getId()));
+        response.setSubSubQuestions(subSubQuestionService.get(null, question.getId()));
 
         return response;
     }

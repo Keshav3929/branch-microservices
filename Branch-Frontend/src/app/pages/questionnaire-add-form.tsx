@@ -1,4 +1,4 @@
-import { Button, Box, Typography, Chip, Stack, TextField as MuiTextField } from "@mui/material";
+import { Button, Box, Typography, Stack, TextField as MuiTextField } from "@mui/material";
 import { RestartAlt as ResetIcon, Save as SaveIcon, Add as AddIcon } from "@mui/icons-material";
 import { useForm, useWatch } from "react-hook-form";
 import type { Resolver } from "react-hook-form";
@@ -7,12 +7,17 @@ import Drawer from "../../components/Drawer";
 import TextField from "../../components/TextField";
 import { showSuccess, showError } from "../../components/SweetAlert";
 import { questionnaireSchema, type QuestionnaireFormValues } from "../branch-validation";
-import { saveQuestionnaire, parseApiError } from "../branchApi";
-import { toFeedbackPayload } from "../branchUtils";
+import type { FeedbackQuestionnaireRequest } from "../branchApi";
+import { ALLOWED_DISPLAY_MODES, DISPLAY_MODE_LABELS, toFeedbackPayload } from "../branchUtils";
 import { useAppDispatch } from "../../redux/store";
-import { fetchQuestionnaires } from "../../redux/feedbackSlice";
+import { createQuestionnaire } from "../../redux/feedbackSlice";
+import type { FeedbackQuestionnaire } from "../../types/BranchSchema";
 
-interface AddFormProps { open: boolean; onClose: () => void; onSuccess: () => void }
+interface AddFormProps {
+  open: boolean;
+  onClose: () => void;
+  onSuccess: (questionnaire: FeedbackQuestionnaire) => void;
+}
 
 const initialQuestionnaire: QuestionnaireFormValues = {
   id: undefined,
@@ -38,10 +43,13 @@ export default function AddForm({ open, onClose, onSuccess }: AddFormProps) {
   const watchName = useWatch({ control, name: "questionnaireName" });
   const watchCode = useWatch({ control, name: "questionnaireCode" });
   const watchDescription = useWatch({ control, name: "description" });
-  const watchDisplayMode = useWatch({ control, name: "displayMode" }) as "STEP_BY_STEP" | "ALL_QUESTIONS" | "SECTION_WISE" | undefined;
+  const watchDisplayMode = useWatch({ control, name: "displayMode" });
   const watchStartDate = useWatch({ control, name: "startDate" });
   const watchEndDate = useWatch({ control, name: "endDate" });
   const watchStatus = useWatch({ control, name: "status" });
+
+  const dateError = watchStartDate && watchEndDate && watchEndDate < watchStartDate
+    ? "End date cannot be before start date" : errors.endDate?.message;
 
   const handleReset = () => {
     reset(initialQuestionnaire);
@@ -55,24 +63,13 @@ export default function AddForm({ open, onClose, onSuccess }: AddFormProps) {
   const handleSave = handleSubmit(async (values) => {
     clearErrors();
     try {
-      const payload = toFeedbackPayload(values) as {
-        questionnaireName: string;
-        questionnaireCode: string;
-        languages: string[];
-        displayMode: string;
-        status: boolean;
-        description?: string;
-        startDate?: string;
-        endDate?: string
-      };
-      await saveQuestionnaire(payload);
-      handleReset();
-      onClose();
-      dispatch(fetchQuestionnaires({}));
-      onSuccess();
+      const payload = toFeedbackPayload(values) as unknown as FeedbackQuestionnaireRequest;
+      const questionnaire = await dispatch(createQuestionnaire(payload)).unwrap();
+      closeForm();
+      onSuccess(questionnaire);
       await showSuccess("Success!", "Questionnaire created successfully.");
     } catch (err: unknown) {
-      const { message, fields } = parseApiError(err);
+      const { message, fields = {} } = err as { message?: string; fields?: Record<string, string> };
       const names = Object.keys(fields);
       names.forEach(n => setError(n as keyof QuestionnaireFormValues, { message: fields[n] }));
       await showError("Error!", names.length
@@ -163,17 +160,15 @@ export default function AddForm({ open, onClose, onSuccess }: AddFormProps) {
               select
               label="Display Mode *"
               name="displayMode"
-              value={watchDisplayMode ?? "STEP_BY_STEP"}
-              onChange={e => setValue("displayMode", e.target.value as "STEP_BY_STEP" | "ALL_QUESTIONS" | "SECTION_WISE", { shouldValidate: true })}
+              value={watchDisplayMode}
+              onChange={e => setValue("displayMode", e.target.value as QuestionnaireFormValues["displayMode"], { shouldValidate: true })}
               error={!!errors.displayMode}
               helperText={errors.displayMode?.message}
               SelectProps={{ native: true }}
               fullWidth
               size="small"
             >
-              <option value="STEP_BY_STEP">Step by Step</option>
-              <option value="ALL_QUESTIONS">All Questions</option>
-              <option value="SECTION_WISE">Section Wise</option>
+              {ALLOWED_DISPLAY_MODES.map(mode => <option key={mode} value={mode}>{DISPLAY_MODE_LABELS[mode]}</option>)}
             </MuiTextField>
 
             <MuiTextField
@@ -195,36 +190,29 @@ export default function AddForm({ open, onClose, onSuccess }: AddFormProps) {
               name="endDate"
               value={watchEndDate}
               onChange={e => setValue("endDate", e.target.value, { shouldValidate: true })}
-              error={!!errors.endDate}
-              helperText={errors.endDate?.message}
+              error={!!dateError}
+              helperText={dateError}
               fullWidth
               size="small"
               InputLabelProps={{ shrink: true }}
             />
           </Box>
 
-          <Box sx={{ display: "flex", gap: 2, alignItems: "center" }}>
-            <MuiTextField
-              select
-              label="Status *"
-              name="status"
-              value={String(watchStatus)}
-              onChange={e => setValue("status", e.target.value === "true", { shouldValidate: true })}
-              error={!!errors.status}
-              helperText={errors.status?.message}
-              SelectProps={{ native: true }}
-              sx={{ minWidth: 150 }}
-              size="small"
-            >
-              <option value="true">Active</option>
-              <option value="false">Inactive</option>
-            </MuiTextField>
-
-            <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-              <Chip label="EN" size="small" variant="outlined" />
-              <Chip label="HI" size="small" variant="outlined" />
-            </Box>
-          </Box>
+          <MuiTextField
+            select
+            label="Status *"
+            name="status"
+            value={String(watchStatus)}
+            onChange={e => setValue("status", e.target.value === "true", { shouldValidate: true })}
+            error={!!errors.status}
+            helperText={errors.status?.message}
+            SelectProps={{ native: true }}
+            sx={{ width: 200 }}
+            size="small"
+          >
+            <option value="true">Active</option>
+            <option value="false">Inactive</option>
+          </MuiTextField>
         </Box>
       </Stack>
     </Drawer>

@@ -71,6 +71,17 @@ public class FeedbackQuestionnaireService {
         return questionnaireRepository.findAll().stream().map(this::toResponse).toList();
     }
 
+    /** Soft delete: the questionnaire stays in the database as inactive. */
+    @Transactional
+    public String deleteById(Long id) {
+        FeedbackQuestionnaire questionnaire = questionnaireRepository.findById(id)
+                .orElseThrow(() -> new FeedbackException(FeedbackException.Type.QUESTIONNAIRE_NOT_FOUND));
+
+        questionnaire.setStatus(false);
+        questionnaireRepository.save(questionnaire);
+        return "Questionnaire deactivated successfully";
+    }
+
     private FeedbackQuestionnaireResponseDto toResponse(FeedbackQuestionnaire questionnaire) {
         FeedbackQuestionnaireResponseDto response = new FeedbackQuestionnaireResponseDto();
 

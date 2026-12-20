@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Typography, Box, IconButton, Tooltip, SpeedDial, SpeedDialAction, Stack } from "@mui/material";
+import { Alert, Typography, Box, IconButton, Tooltip, SpeedDial, SpeedDialAction, Stack } from "@mui/material";
 import {
   List as ListIcon, Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, QrCode as QrCodeIcon, 
   Refresh as RefreshIcon, Domain as DomainIcon, Extension as ExtensionIcon
 } from "@mui/icons-material";
-import type { MRT_ColumnDef, MRT_PaginationState, MRT_SortingState } from "material-react-table";
+import type { MRT_ColumnDef } from "material-react-table";
 import SearchForm, { FeedbackFilters, FeedbackFilterChip } from "./feedback-filter";
 import AddForm from "./questionnaire-add-form";
 import UpdateForm from "./questionnaire-update-form";
@@ -14,59 +14,52 @@ import { showSuccess, showError } from "../../components/SweetAlert";
 import { useAppDispatch, useAppSelector } from "../../redux/store";
 import { fetchQuestionnaires, removeQuestionnaire } from "../../redux/feedbackSlice";
 import { createFeedbackQuestionnaireColumns } from "../TableColumns";
+import { ALLOWED_DISPLAY_MODES } from "../branchUtils";
 import PageHeader from "../../components/PageHeader";
 import ConfirmationDialog from "../../components/ConfirmationDialog";
 import QRCodeDialog from "./qr-code-dialog";
 import QuestionBuilder from "../../components/QuestionBuilder";
 import type { FeedbackQuestionnaire } from "../../types/BranchSchema";
 
+const emptyFilters: FeedbackFilters = { search: "", displayMode: "", status: "" };
+
 export default function FeedbackManagement(): React.ReactElement {
   const dispatch = useAppDispatch();
-  const { questionnaires, totalElements, loading, error } = useAppSelector((state) => state.feedback);
-  const [questionnairesVersion, setQuestionnairesVersion] = useState(0);
-  const [pagination, setPagination] = useState<MRT_PaginationState>({ pageIndex: 0, pageSize: 20 });
-  const [sorting, setSorting] = useState<MRT_SortingState>([]);
+  const { questionnaires, loading, error } = useAppSelector((state) => state.feedback);
+  const [reloadCount, setReloadCount] = useState(0);
   const [addOpen, setAddOpen] = useState(false);
   const [editQuestionnaire, setEditQuestionnaire] = useState<FeedbackQuestionnaire | null>(null);
   const [viewQrQuestionnaire, setViewQrQuestionnaire] = useState<FeedbackQuestionnaire | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
-  const [filters, setFilters] = useState<FeedbackFilters>({ search: "", displayMode: "", status: "" });
-  const [appliedFilters, setAppliedFilters] = useState<FeedbackFilters>({ search: "", displayMode: "", status: "" });
+  const [filters, setFilters] = useState<FeedbackFilters>(emptyFilters);
+  const [appliedFilters, setAppliedFilters] = useState<FeedbackFilters>(emptyFilters);
   const [showMoreFilters, setShowMoreFilters] = useState(false);
-  const [questionBuilderOpen, setQuestionBuilderOpen] = useState(false);
   const [questionBuilderQuestionnaire, setQuestionBuilderQuestionnaire] = useState<FeedbackQuestionnaire | null>(null);
 
+  // Redux updates the list after add, update and delete, so it is loaded only here
   useEffect(() => {
     dispatch(fetchQuestionnaires({}));
-    return () => {};
-  }, [dispatch, questionnairesVersion]);
+  }, [dispatch, reloadCount]);
 
-  const afterChange = () => {
-    setQuestionnairesVersion(v => v + 1);
-  };
-
-  const handleSaveSuccess = () => {
-    afterChange();
-  };
-
-  const handleUpdateSuccess = () => {
-    afterChange();
-  };
-
-  const handleReload = () => {
-    setPagination({ pageIndex: 0, pageSize: 20 });
-    setSorting([]);
-    setQuestionnairesVersion(v => v + 1);
-  };
+  const filteredQuestionnaires = useMemo(() => {
+    const search = appliedFilters.search.trim().toLowerCase();
+    return questionnaires.filter((q) => {
+      if (search && !q.questionnaireName.toLowerCase().includes(search)
+        && !q.questionnaireCode.toLowerCase().includes(search)) return false;
+      if (appliedFilters.displayMode && q.displayMode !== appliedFilters.displayMode) return false;
+      if (appliedFilters.status && String(q.status) !== appliedFilters.status) return false;
+      return true;
+    });
+  }, [questionnaires, appliedFilters]);
 
   const handleDelete = async (id: number) => {
     setDeleteId(null);
     try {
       await dispatch(removeQuestionnaire(id)).unwrap();
-      afterChange();
       await showSuccess("Success!", "Questionnaire deactivated successfully.");
-    } catch {
-      await showError("Error!", "Delete failed.");
+    } catch (err: unknown) {
+      const { message } = err as { message?: string };
+      await showError("Error!", message ?? "Delete failed.");
     }
   };
 
@@ -76,8 +69,8 @@ export default function FeedbackManagement(): React.ReactElement {
   };
 
   const handleResetFilters = () => {
-    setFilters({ search: "", displayMode: "", status: "" });
-    setAppliedFilters({ search: "", displayMode: "", status: "" });
+    setFilters(emptyFilters);
+    setAppliedFilters(emptyFilters);
   };
 
   const handleClearSearch = () => {
@@ -106,7 +99,7 @@ export default function FeedbackManagement(): React.ReactElement {
         </IconButton>
       </Tooltip>
       <Tooltip title="Build Questions">
-        <IconButton size="small" color="secondary" onClick={() => { setQuestionBuilderQuestionnaire(questionnaire); setQuestionBuilderOpen(true); }}>
+        <IconButton size="small" color="secondary" onClick={() => setQuestionBuilderQuestionnaire(questionnaire)}>
           <ExtensionIcon fontSize="small" />
         </IconButton>
       </Tooltip>
@@ -135,7 +128,7 @@ export default function FeedbackManagement(): React.ReactElement {
         actions={
           <Tooltip title="Reload Feedback Page">
             <IconButton size="small"
-              onClick={handleReload}
+              onClick={() => setReloadCount(reloadCount + 1)}
               className="branch-reload-button">
               <RefreshIcon sx={{ fontSize: 20, color: "#17324d" }} />
             </IconButton>
@@ -152,28 +145,23 @@ export default function FeedbackManagement(): React.ReactElement {
         onClearSearch={handleClearSearch}
         showMoreFilters={showMoreFilters}
         setShowMoreFilters={setShowMoreFilters}
-        optionsData={{ displayModes: ["STEP_BY_STEP", "ALL_QUESTIONS", "SECTION_WISE"], questionTypes: [] }}
+        optionsData={{ displayModes: [...ALLOWED_DISPLAY_MODES], questionTypes: [] }}
         onRemoveChip={handleRemoveChip}
         renderBelowFilters={null}
       />
 
-      {error && <p>{error}</p>}
+      {error && <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }}>{error}</Alert>}
 
       <DataTable<FeedbackQuestionnaire>
-        data={questionnaires}
+        key={reloadCount}
+        data={filteredQuestionnaires}
         columns={columns}
         getRowId={(q: FeedbackQuestionnaire) => String(q.id)}
-        loading={loading}
-        serverSide={{
-          rowCount: totalElements,
-          pagination, sorting,
-          onPaginationChange: setPagination,
-          onSortingChange: setSorting
-        }}
+        loading={loading && questionnaires.length === 0}
         renderTopToolbarCustomActions={() => (
           <Box sx={{ display: "flex", justifyContent: "flex-end", width: "100%", px: 1, py: 1 }}>
             <Typography variant="subtitle1" fontWeight={700}>
-              Questionnaires found: {totalElements}
+              Questionnaires found: {filteredQuestionnaires.length}
             </Typography>
           </Box>
         )}
@@ -198,7 +186,7 @@ export default function FeedbackManagement(): React.ReactElement {
       <AddForm
         open={addOpen}
         onClose={() => setAddOpen(false)}
-        onSuccess={handleSaveSuccess}
+        onSuccess={setQuestionBuilderQuestionnaire}
       />
 
       <UpdateForm
@@ -206,7 +194,8 @@ export default function FeedbackManagement(): React.ReactElement {
         open={!!editQuestionnaire}
         questionnaire={editQuestionnaire}
         onClose={() => setEditQuestionnaire(null)}
-        onSuccess={handleUpdateSuccess}
+        onSuccess={() => setEditQuestionnaire(null)}
+        onEditQuestions={setQuestionBuilderQuestionnaire}
       />
 
       <QRCodeDialog
@@ -216,8 +205,8 @@ export default function FeedbackManagement(): React.ReactElement {
 
       <QuestionBuilder
         key={questionBuilderQuestionnaire?.id ?? "question-builder-closed"}
-        open={questionBuilderOpen}
-        onClose={() => { setQuestionBuilderOpen(false); setQuestionBuilderQuestionnaire(null); }}
+        open={!!questionBuilderQuestionnaire}
+        onClose={() => setQuestionBuilderQuestionnaire(null)}
         questionnaire={questionBuilderQuestionnaire}
       />
 
@@ -225,7 +214,7 @@ export default function FeedbackManagement(): React.ReactElement {
         open={deleteId !== null}
         onClose={() => setDeleteId(null)}
         title="Confirm Delete"
-        message="Are you sure you want to delete this questionnaire? This action cannot be undone."
+        message="This questionnaire will become inactive and people will not be able to open its feedback form. You can make it active again from Edit."
         confirmText="Delete"
         cancelText="Cancel"
         confirmColor="error"

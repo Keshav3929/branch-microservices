@@ -4,7 +4,6 @@ import type {
   Counts, BranchNotification, PageResult, BranchAnalytics, UserOption, CreationGranularity, CreationTrendsResponse, DropdownOptions
 } from "../types/BranchSchema";
 import { mandatoryHeaders } from "../types/BranchSchema";
-import { ALLOWED_QUESTION_TYPES, ALLOWED_DISPLAY_MODES } from "./branchUtils";
 
 axios.defaults.baseURL = "https://api-gateway-dhyr.onrender.com";
 axios.defaults.paramsSerializer = { indexes: null };
@@ -97,6 +96,30 @@ export interface FeedbackSubSubQuestionRequest {
   isActive: boolean;
 }
 
+// Question rules come from the backend (FeedbackQuestionRules.java)
+export interface QuestionTypeRule {
+  value: string;
+  label: string;
+  hasOptions: boolean;
+  optionsEditable: boolean;
+  hasPlaceholder: boolean;
+  defaultOptions: { en: string[]; hi: string[] };
+}
+
+export interface QuestionLevelRule {
+  value: string;
+  label: string;
+  childLevel: string | null;
+}
+
+export interface ConditionOperator { value: string; label: string; }
+
+export interface QuestionRules {
+  questionTypes: QuestionTypeRule[];
+  levels: QuestionLevelRule[];
+  operators: ConditionOperator[];
+}
+
 const unwrap = async <T>(req: Promise<{ data: T }>): Promise<T> => (await req).data;
 
 export async function getDropdownOptions(): Promise<DropdownOptions> {
@@ -104,13 +127,6 @@ export async function getDropdownOptions(): Promise<DropdownOptions> {
     ["dropdown/organizations", "dropdown/locations", "dropdown/addresses", "dropdown/contacts"].map((url) => unwrap(axios.get(url)))
   );
   return Object.assign({}, ...parts) as DropdownOptions;
-}
-
-export async function getFeedbackDropdownOptions(): Promise<{ displayModes: string[]; questionTypes: string[] }> {
-  return {
-    displayModes: [...ALLOWED_DISPLAY_MODES],
-    questionTypes: [...ALLOWED_QUESTION_TYPES]
-  };
 }
 
 export const saveBranches = (branches: object[], validateOnly = false) =>
@@ -163,16 +179,19 @@ export function getCreationTrends(granularity: CreationGranularity, filters: Bra
 
 // Feedback API functions
 export const saveQuestionnaire = (dto: FeedbackQuestionnaireRequest) =>
-  axios.post("feedback/questionnaires", dto);
+  axios.post<FeedbackQuestionnaire>("feedback/questionnaires", dto);
 
 export const getQuestionnaires = (id?: number) =>
-  axios.get<PageResult<FeedbackQuestionnaire>>("feedback/questionnaires", { params: id ? { id } : undefined });
+  axios.get<FeedbackQuestionnaire[]>("feedback/questionnaires", { params: id ? { id } : undefined });
 
 export const deleteQuestionnaire = (id: number) =>
   unwrap(axios.delete(`feedback/questionnaires/${id}`));
 
+export const getQuestionRules = (signal?: AbortSignal) =>
+  unwrap(axios.get<QuestionRules>("feedback/questions/rules", { signal }));
+
 export const saveQuestion = (dto: FeedbackQuestionRequest) =>
-  axios.post("feedback/questions", dto);
+  axios.post<FeedbackQuestion>("feedback/questions", dto);
 
 export const getQuestions = (questionnaireId: number, id?: number) =>
   axios.get<FeedbackQuestion[]>("feedback/questions", { params: { questionnaireId, id } });
@@ -181,7 +200,7 @@ export const deleteQuestion = (id: number) =>
   unwrap(axios.delete(`feedback/questions/${id}`));
 
 export const saveSubQuestion = (dto: FeedbackSubQuestionRequest) =>
-  axios.post("feedback/sub-questions", dto);
+  axios.post<FeedbackSubQuestion>("feedback/sub-questions", dto);
 
 export const getSubQuestions = (questionId: number, id?: number) =>
   axios.get<FeedbackSubQuestion[]>("feedback/sub-questions", { params: { questionId, id } });
@@ -190,7 +209,7 @@ export const deleteSubQuestion = (id: number) =>
   unwrap(axios.delete(`feedback/sub-questions/${id}`));
 
 export const saveSubSubQuestion = (dto: FeedbackSubSubQuestionRequest) =>
-  axios.post("feedback/sub-sub-questions", dto);
+  axios.post<FeedbackSubSubQuestion>("feedback/sub-sub-questions", dto);
 
 export const getSubSubQuestions = (subQuestionId: number, id?: number) =>
   axios.get<FeedbackSubSubQuestion[]>("feedback/sub-sub-questions", { params: { subQuestionId, id } });

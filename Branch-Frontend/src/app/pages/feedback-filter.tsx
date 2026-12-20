@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { FilterList as FilterListIcon } from "@mui/icons-material";
 import SearchForm, { SearchFormConfig, FilterChip } from "../../components/SearchForm";
+import { DISPLAY_MODE_LABELS } from "../branchUtils";
 
 export interface FeedbackFilters {
   search: string;
@@ -29,7 +31,7 @@ const feedbackSearchConfig: SearchFormConfig<FeedbackFilters> = {
       key: "displayMode",
       label: "Display Mode",
       getOptions: (optionsData: unknown) => (optionsData as FeedbackOptionsData).displayModes || [],
-      optionLabel: (value: string) => value.replace(/_/g, " "),
+      optionLabel: (value: string) => DISPLAY_MODE_LABELS[value] ?? value,
     },
     {
       key: "status",
@@ -66,13 +68,22 @@ export default function FeedbackSearchForm({
   onRemoveChip?: (chip: FeedbackFilterChip) => void;
   renderBelowFilters?: React.ReactNode;
 }) {
+  const [resetCount, setResetCount] = useState(0);
+
+  // SearchForm keeps its own copy of the search text, so a new key is needed to clear it
+  const handleReset = () => {
+    setResetCount(resetCount + 1);
+    onReset();
+  };
+
   return (
     <SearchForm<FeedbackFilters>
+      key={resetCount}
       filters={filters}
       appliedFilters={appliedFilters}
       setFilters={setFilters}
       onApply={onApply}
-      onReset={onReset}
+      onReset={handleReset}
       onClearSearch={onClearSearch}
       showMoreFilters={showMoreFilters}
       setShowMoreFilters={setShowMoreFilters}

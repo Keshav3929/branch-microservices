@@ -1,7 +1,6 @@
 package masterservice.service;
 
 import commonservice.FeedbackMapper;
-import commonservice.FeedbackQuestionTypes;
 import lombok.RequiredArgsConstructor;
 import masterservice.dto.FeedbackSubSubQuestionRequestDto;
 import masterservice.dto.FeedbackSubSubQuestionResponseDto;
@@ -23,6 +22,7 @@ public class FeedbackSubSubQuestionService {
     private final FeedbackSubSubQuestionRepository subSubQuestionRepository;
     private final FeedbackSubQuestionRepository subQuestionRepository;
     private final FeedbackMapper feedbackMapper;
+    private final FeedbackQuestionRules questionRules;
 
     @Transactional
     public FeedbackSubSubQuestionResponseDto save(FeedbackSubSubQuestionRequestDto dto) {
@@ -34,9 +34,11 @@ public class FeedbackSubSubQuestionService {
         FeedbackSubQuestion subQuestion = subQuestionRepository.findById(dto.getSubQuestionId())
                 .orElseThrow(() -> new FeedbackException(FeedbackException.Type.SUB_QUESTION_NOT_FOUND));
 
-        if (!FeedbackQuestionTypes.ALLOWED_TYPES.contains(dto.getQuestionType())) {
-            throw new FeedbackException(FeedbackException.Type.INVALID_QUESTION_TYPE);
+        if (subSubQuestion.getId() != null && !subSubQuestion.getSubQuestion().getId().equals(dto.getSubQuestionId())) {
+            throw new FeedbackException(FeedbackException.Type.PARENT_CHANGE_NOT_ALLOWED);
         }
+        questionRules.validate(dto.getQuestionType(), dto.getQuestionText(), dto.getOptions(),
+                dto.getVisibilityCondition(), dto.getSubQuestionId());
         BeanUtils.copyProperties(dto, subSubQuestion,
                 "id", "subQuestionId", "questionText", "description",
                 "options", "placeholder", "defaultValue", "isRequired", "isActive");
@@ -46,7 +48,9 @@ public class FeedbackSubSubQuestionService {
         subSubQuestion.setSubQuestion(subQuestion);
         subSubQuestion.setQuestionText(feedbackMapper.serialize(dto.getQuestionText()));
         subSubQuestion.setDescription(feedbackMapper.serialize(dto.getDescription()));
-        subSubQuestion.setOptions(feedbackMapper.serialize(dto.getOptions()));
+        subSubQuestion.setOptions(feedbackMapper.serialize(questionRules.getOptionsToSave(dto.getQuestionType(), dto.getOptions())));
+        subSubQuestion.setValidationConfig(questionRules.cleanJson(dto.getValidationConfig()));
+        subSubQuestion.setVisibilityCondition(questionRules.cleanJson(dto.getVisibilityCondition()));
         subSubQuestion.setPlaceholder(feedbackMapper.serialize(dto.getPlaceholder()));
         subSubQuestion.setDefaultValue(feedbackMapper.serialize(dto.getDefaultValue()));
 
@@ -63,8 +67,19 @@ public class FeedbackSubSubQuestionService {
 
         return (subQuestionId == null
                 ? subSubQuestionRepository.findAll()
-                : subSubQuestionRepository.findBySubQuestion_Id(subQuestionId))
+                : subSubQuestionRepository.findBySubQuestion_IdOrderByDisplayOrder(subQuestionId))
                 .stream().map(this::toResponse).toList();
+    }
+
+    /** Soft delete: the row stays in the database as inactive. */
+    @Transactional
+    public String deleteById(Long id) {
+        FeedbackSubSubQuestion subSubQuestion = subSubQuestionRepository.findById(id)
+                .orElseThrow(() -> new FeedbackException(FeedbackException.Type.SUB_SUB_QUESTION_NOT_FOUND));
+
+        subSubQuestion.setActive(false);
+        subSubQuestionRepository.save(subSubQuestion);
+        return "Sub-sub-question deactivated successfully";
     }
 
     private FeedbackSubSubQuestionResponseDto toResponse(FeedbackSubSubQuestion subSubQuestion) {

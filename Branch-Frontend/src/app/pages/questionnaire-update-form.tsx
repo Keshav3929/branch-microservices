@@ -1,20 +1,26 @@
 import { useEffect } from "react";
-import { Button, Box, Typography, Chip, Stack, TextField as MuiTextField } from "@mui/material";
-import { RestartAlt as ResetIcon, Edit as EditIcon } from "@mui/icons-material";
+import { Button, Box, Typography, Stack, TextField as MuiTextField } from "@mui/material";
+import { RestartAlt as ResetIcon, Edit as EditIcon, Extension as ExtensionIcon } from "@mui/icons-material";
 import { useForm, useWatch } from "react-hook-form";
 import type { Resolver } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import Drawer from "../../components/Drawer";
 import TextField from "../../components/TextField";
-import { showSuccess, showError } from "../../components/SweetAlert";
+import { showSuccess, showError, showConfirm } from "../../components/SweetAlert";
 import { questionnaireSchema, type QuestionnaireFormValues } from "../branch-validation";
-import { saveQuestionnaire, parseApiError } from "../branchApi";
-import { toFeedbackPayload } from "../branchUtils";
+import type { FeedbackQuestionnaireRequest } from "../branchApi";
+import { ALLOWED_DISPLAY_MODES, DISPLAY_MODE_LABELS, toFeedbackPayload } from "../branchUtils";
 import { useAppDispatch } from "../../redux/store";
-import { fetchQuestionnaires } from "../../redux/feedbackSlice";
+import { updateQuestionnaire } from "../../redux/feedbackSlice";
 import type { FeedbackQuestionnaire } from "../../types/BranchSchema";
 
-interface UpdateFormProps { open: boolean; onClose: () => void; onSuccess: () => void; questionnaire: FeedbackQuestionnaire | null }
+interface UpdateFormProps {
+  open: boolean;
+  onClose: () => void;
+  onSuccess: () => void;
+  onEditQuestions?: (questionnaire: FeedbackQuestionnaire) => void;
+  questionnaire: FeedbackQuestionnaire | null;
+}
 
 const toFormValues = (q: FeedbackQuestionnaire): QuestionnaireFormValues => ({
   id: q.id,
@@ -22,15 +28,15 @@ const toFormValues = (q: FeedbackQuestionnaire): QuestionnaireFormValues => ({
   questionnaireCode: q.questionnaireCode ?? "",
   description: q.description ?? "",
   languages: q.languages ?? ["en", "hi"],
-  displayMode: (q.displayMode ?? "STEP_BY_STEP") as "STEP_BY_STEP" | "ALL_QUESTIONS" | "SECTION_WISE",
+  displayMode: (q.displayMode ?? "STEP_BY_STEP") as QuestionnaireFormValues["displayMode"],
   startDate: q.startDate ? q.startDate.split("T")[0] : "",
   endDate: q.endDate ? q.endDate.split("T")[0] : "",
   status: q.status,
 });
 
-export default function UpdateForm({ open, onClose, onSuccess, questionnaire }: UpdateFormProps) {
+export default function UpdateForm({ open, onClose, onSuccess, onEditQuestions, questionnaire }: UpdateFormProps) {
   const dispatch = useAppDispatch();
-  const { control, setValue, setError, clearErrors, handleSubmit, reset, getValues, formState: { errors, isSubmitting, isDirty } } =
+  const { control, setValue, setError, clearErrors, handleSubmit, reset, formState: { errors, isSubmitting, isDirty } } =
     useForm<QuestionnaireFormValues>({
       defaultValues: questionnaire ? toFormValues(questionnaire) : undefined,
       resolver: yupResolver(questionnaireSchema) as unknown as Resolver<QuestionnaireFormValues>,
@@ -44,36 +50,28 @@ export default function UpdateForm({ open, onClose, onSuccess, questionnaire }: 
   const watchName = useWatch({ control, name: "questionnaireName" });
   const watchCode = useWatch({ control, name: "questionnaireCode" });
   const watchDescription = useWatch({ control, name: "description" });
-  const watchDisplayMode = useWatch({ control, name: "displayMode" }) as "STEP_BY_STEP" | "ALL_QUESTIONS" | "SECTION_WISE" | undefined;
+  const watchDisplayMode = useWatch({ control, name: "displayMode" });
   const watchStartDate = useWatch({ control, name: "startDate" });
   const watchEndDate = useWatch({ control, name: "endDate" });
   const watchStatus = useWatch({ control, name: "status" });
 
-  const handleUpdate = handleSubmit(async () => {
+  const dateError = watchStartDate && watchEndDate && watchEndDate < watchStartDate
+    ? "End date cannot be before start date" : errors.endDate?.message;
+
+  const handleUpdate = handleSubmit(async (values) => {
     if (!isDirty) {
       await showError("No Changes", "Please modify a field before updating, or click Back.");
       return;
     }
     clearErrors();
     try {
-      const payload = toFeedbackPayload(getValues()) as {
-        id?: number;
-        questionnaireName: string;
-        questionnaireCode: string;
-        languages: string[];
-        displayMode: string;
-        status: boolean;
-        description?: string;
-        startDate?: string;
-        endDate?: string
-      };
-      await saveQuestionnaire(payload);
-      dispatch(fetchQuestionnaires({}));
+      const payload = toFeedbackPayload(values) as unknown as FeedbackQuestionnaireRequest;
+      await dispatch(updateQuestionnaire(payload)).unwrap();
       onSuccess();
       onClose();
       await showSuccess("Success!", "Questionnaire updated successfully.");
     } catch (err: unknown) {
-      const { message, fields } = parseApiError(err);
+      const { message, fields = {} } = err as { message?: string; fields?: Record<string, string> };
       const names = Object.keys(fields);
       names.forEach(n => setError(n as keyof QuestionnaireFormValues, { message: fields[n] }));
       await showError("Error!", names.length
@@ -86,6 +84,13 @@ export default function UpdateForm({ open, onClose, onSuccess, questionnaire }: 
     if (questionnaire) reset(toFormValues(questionnaire));
   };
 
+  const handleEditQuestions = async () => {
+    if (!questionnaire || !onEditQuestions) return;
+    if (isDirty && !(await showConfirm("Discard changes?", "You have unsaved changes. Are you sure you want to open the questions?"))) return;
+    onClose();
+    onEditQuestions(questionnaire);
+  };
+
   if (!questionnaire) return null;
 
   return (
@@ -93,14 +98,14 @@ export default function UpdateForm({ open, onClose, onSuccess, questionnaire }: 
       open={open}
       onClose={onClose}
       title={
-        <Box sx={{ width: "100%", p: 2, boxSizing: "border-box" }}>
+        <Box sx={{ bgcolor: "#0f172a", color: "#fff", width: "100%", p: 2, borderRadius: 2 }}>
           <Stack direction="row" alignItems="center" spacing={1.5}>
-            <EditIcon sx={{ fontSize: 30, color: "#ffffff" }} />
+            <EditIcon sx={{ fontSize: 30 }} />
             <Box>
-              <Typography variant="h6" sx={{ fontWeight: 700, color: "#ffffff" }}>
+              <Typography variant="h6" fontWeight={700}>
                 Edit Questionnaire
               </Typography>
-              <Typography variant="body2" sx={{ color: "#ffffff", opacity: 0.85 }}>
+              <Typography variant="body2" sx={{ opacity: 0.85 }}>
                 Review and update the questionnaire information below.
               </Typography>
             </Box>
@@ -118,6 +123,12 @@ export default function UpdateForm({ open, onClose, onSuccess, questionnaire }: 
             onClick={handleReset} disabled={isSubmitting}>
             Reset
           </Button>
+          {onEditQuestions && (
+            <Button variant="contained" startIcon={<ExtensionIcon />}
+              onClick={handleEditQuestions} disabled={isSubmitting}>
+              Edit Questions
+            </Button>
+          )}
           <Button variant="contained" color="error"
             onClick={onClose} disabled={isSubmitting}>
             Back
@@ -138,7 +149,7 @@ export default function UpdateForm({ open, onClose, onSuccess, questionnaire }: 
               label="Questionnaire Name *"
               name="questionnaireName"
               value={watchName || ""}
-              onChange={e => setValue("questionnaireName", e.target.value, { shouldValidate: true })}
+              onChange={e => setValue("questionnaireName", e.target.value, { shouldDirty: true, shouldValidate: true })}
               error={!!errors.questionnaireName}
               helperText={errors.questionnaireName?.message}
               fullWidth
@@ -148,7 +159,7 @@ export default function UpdateForm({ open, onClose, onSuccess, questionnaire }: 
               label="Questionnaire Code *"
               name="questionnaireCode"
               value={watchCode || ""}
-              onChange={e => setValue("questionnaireCode", e.target.value, { shouldValidate: true })}
+              onChange={e => setValue("questionnaireCode", e.target.value, { shouldDirty: true, shouldValidate: true })}
               error={!!errors.questionnaireCode}
               helperText={errors.questionnaireCode?.message}
               fullWidth
@@ -160,7 +171,7 @@ export default function UpdateForm({ open, onClose, onSuccess, questionnaire }: 
             label="Description"
             name="description"
             value={watchDescription || ""}
-            onChange={e => setValue("description", e.target.value)}
+            onChange={e => setValue("description", e.target.value, { shouldDirty: true })}
             fullWidth
             size="small"
             multiline
@@ -172,17 +183,15 @@ export default function UpdateForm({ open, onClose, onSuccess, questionnaire }: 
               select
               label="Display Mode *"
               name="displayMode"
-              value={watchDisplayMode ?? "STEP_BY_STEP"}
-              onChange={e => setValue("displayMode", e.target.value as "STEP_BY_STEP" | "ALL_QUESTIONS" | "SECTION_WISE", { shouldValidate: true })}
+              value={watchDisplayMode}
+              onChange={e => setValue("displayMode", e.target.value as QuestionnaireFormValues["displayMode"], { shouldDirty: true, shouldValidate: true })}
               error={!!errors.displayMode}
               helperText={errors.displayMode?.message}
               SelectProps={{ native: true }}
               fullWidth
               size="small"
             >
-              <option value="STEP_BY_STEP">Step by Step</option>
-              <option value="ALL_QUESTIONS">All Questions</option>
-              <option value="SECTION_WISE">Section Wise</option>
+              {ALLOWED_DISPLAY_MODES.map(mode => <option key={mode} value={mode}>{DISPLAY_MODE_LABELS[mode]}</option>)}
             </MuiTextField>
 
             <MuiTextField
@@ -190,7 +199,7 @@ export default function UpdateForm({ open, onClose, onSuccess, questionnaire }: 
               label="Start Date"
               name="startDate"
               value={watchStartDate}
-              onChange={e => setValue("startDate", e.target.value, { shouldValidate: true })}
+              onChange={e => setValue("startDate", e.target.value, { shouldDirty: true, shouldValidate: true })}
               error={!!errors.startDate}
               helperText={errors.startDate?.message}
               fullWidth
@@ -203,37 +212,30 @@ export default function UpdateForm({ open, onClose, onSuccess, questionnaire }: 
               label="End Date"
               name="endDate"
               value={watchEndDate}
-              onChange={e => setValue("endDate", e.target.value, { shouldValidate: true })}
-              error={!!errors.endDate}
-              helperText={errors.endDate?.message}
+              onChange={e => setValue("endDate", e.target.value, { shouldDirty: true, shouldValidate: true })}
+              error={!!dateError}
+              helperText={dateError}
               fullWidth
               size="small"
               InputLabelProps={{ shrink: true }}
             />
           </Box>
 
-          <Box sx={{ display: "flex", gap: 2, alignItems: "center" }}>
-            <MuiTextField
-              select
-              label="Status *"
-              name="status"
-              value={String(watchStatus)}
-              onChange={e => setValue("status", e.target.value === "true", { shouldValidate: true })}
-              error={!!errors.status}
-              helperText={errors.status?.message}
-              SelectProps={{ native: true }}
-              sx={{ minWidth: 150 }}
-              size="small"
-            >
-              <option value="true">Active</option>
-              <option value="false">Inactive</option>
-            </MuiTextField>
-
-            <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-              <Chip label="EN" size="small" variant="outlined" />
-              <Chip label="HI" size="small" variant="outlined" />
-            </Box>
-          </Box>
+          <MuiTextField
+            select
+            label="Status *"
+            name="status"
+            value={String(watchStatus)}
+            onChange={e => setValue("status", e.target.value === "true", { shouldDirty: true, shouldValidate: true })}
+            error={!!errors.status}
+            helperText={errors.status?.message}
+            SelectProps={{ native: true }}
+            sx={{ width: 200 }}
+            size="small"
+          >
+            <option value="true">Active</option>
+            <option value="false">Inactive</option>
+          </MuiTextField>
         </Box>
       </Stack>
     </Drawer>

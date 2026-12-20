@@ -36,7 +36,7 @@ public class FeedbackResponseService {
 
     @Transactional
     public FeedbackResponseResponseDto save(FeedbackResponseRequestDto dto) {
-        FeedbackQuestionnaire questionnaire = questionnaireRepository.findWithQuestions(dto.getQuestionnaireId())
+        FeedbackQuestionnaire questionnaire = questionnaireRepository.findById(dto.getQuestionnaireId())
                 .orElseThrow(() -> new FeedbackException(FeedbackException.Type.QUESTIONNAIRE_NOT_FOUND));
 
         FeedbackQrCode qrCode = qrCodeRepository.findById(dto.getQrCodeId())
@@ -46,17 +46,7 @@ public class FeedbackResponseService {
             throw new FeedbackException(FeedbackException.Type.INVALID_REQUEST);
         }
 
-        LocalDate today = LocalDate.now();
-
-        if (!questionnaire.isStatus()) {
-            throw new FeedbackException(FeedbackException.Type.QUESTIONNAIRE_INACTIVE);
-        }
-        if (questionnaire.getStartDate() != null && today.isBefore(questionnaire.getStartDate())) {
-            throw new FeedbackException(FeedbackException.Type.QUESTIONNAIRE_NOT_AVAILABLE);
-        }
-        if (questionnaire.getEndDate() != null && today.isAfter(questionnaire.getEndDate())) {
-            throw new FeedbackException(FeedbackException.Type.QUESTIONNAIRE_EXPIRED);
-        }
+        checkAvailable(questionnaire);
 
         FeedbackResponse response = new FeedbackResponse();
         BeanUtils.copyProperties(dto, response,
@@ -68,6 +58,20 @@ public class FeedbackResponseService {
         response.setSubmittedAt(LocalDateTime.now());
 
         return toResponse(responseRepository.save(response));
+    }
+
+    void checkAvailable(FeedbackQuestionnaire questionnaire) {
+        LocalDate today = LocalDate.now();
+
+        if (!questionnaire.isStatus()) {
+            throw new FeedbackException(FeedbackException.Type.QUESTIONNAIRE_INACTIVE);
+        }
+        if (questionnaire.getStartDate() != null && today.isBefore(questionnaire.getStartDate())) {
+            throw new FeedbackException(FeedbackException.Type.QUESTIONNAIRE_NOT_AVAILABLE);
+        }
+        if (questionnaire.getEndDate() != null && today.isAfter(questionnaire.getEndDate())) {
+            throw new FeedbackException(FeedbackException.Type.QUESTIONNAIRE_EXPIRED);
+        }
     }
 
     @Transactional(readOnly = true)
@@ -96,7 +100,7 @@ public class FeedbackResponseService {
         BeanUtils.copyProperties(questionnaire, snapshot, "languages", "questions");
 
         snapshot.setLanguages(mapper.deserialize(questionnaire.getLanguages(), FeedbackMapper.STRING_LIST));
-        snapshot.setQuestions(questionRepository.findWithSubQuestionsByQuestionnaireId(questionnaire.getId())
+        snapshot.setQuestions(questionRepository.findByQuestionnaire_IdAndActiveTrueOrderByDisplayOrder(questionnaire.getId())
                 .stream().map(this::toQuestionSnapshot).toList());
         return snapshot;
     }
@@ -120,7 +124,7 @@ public class FeedbackResponseService {
 
         if (question.getSubQuestions() != null) {
             snapshot.setSubQuestions(question.getSubQuestions()
-                    .stream().map(this::toSubQuestionSnapshot).toList());
+                    .stream().filter(FeedbackSubQuestion::isActive).map(this::toSubQuestionSnapshot).toList());
         }
 
         return snapshot;
@@ -145,7 +149,7 @@ public class FeedbackResponseService {
 
         if (question.getSubSubQuestions() != null) {
             snapshot.setSubSubQuestions(question.getSubSubQuestions()
-                    .stream().map(this::toSubSubQuestionSnapshot).toList());
+                    .stream().filter(FeedbackSubSubQuestion::isActive).map(this::toSubSubQuestionSnapshot).toList());
         }
         return snapshot;
     }
