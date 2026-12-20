@@ -4,7 +4,7 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   plugins: [react()],
   preview: {
-    allowedHosts: ["branch-frontend-b7zc.onrender.com"]
+    allowedHosts: ["branch-frontend-9hdr.onrender.com"]
   },
   build: {
     chunkSizeWarningLimit: 1500,
