@@ -8,7 +8,8 @@ import Drawer from "../../components/Drawer";
 import BranchFormFields from "../../components/BranchForm";
 import { showSuccess, showError } from "../../components/SweetAlert";
 import branchSchema from "../branch-validation";
-import { saveBranches, parseApiError, type DropdownOptions } from "../branchApi";
+import { DropdownOptions } from "../../types/BranchSchema";
+import { saveBranches, parseApiError } from "../branchApi";
 import { initialForm, toPayload } from "../branchUtils";
 import type { Branch } from "../../types/BranchSchema";
 

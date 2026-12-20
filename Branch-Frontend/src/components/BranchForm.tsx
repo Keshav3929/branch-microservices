@@ -10,7 +10,7 @@ import Attachment from "./Attachment";
 import MultiSelectAutoComplete from "./MultiSelectAutoComplete";
 import { showError } from "./SweetAlert";
 import { splitCsv, joinCsv, pickId, gridStyle } from "../app/branchUtils";
-import type { DropdownOption, DropdownOptions } from "../app/branchApi";
+import { DropdownOption, DropdownOptions } from "../types/BranchSchema";
 
 // kinds: text | num (numeric id) | str (id kept as string) | pick (plain string) | multi (comma-separated) | status
 type Kind = "text" | "num" | "str" | "pick" | "multi" | "status";

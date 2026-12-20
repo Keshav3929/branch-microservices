@@ -1,8 +1,7 @@
 import type { MRT_ColumnDef } from "material-react-table";
 import type { MRT_Row } from "material-react-table";
-import type { Branch } from "../types/BranchSchema";
-import type { DropdownOptions, UserOption } from "./branchApi";
-import { branchHeadProps, branchBodyProps } from "./branchUtils";
+import type { Branch, FeedbackQuestionnaire, DropdownOptions, UserOption } from "../types/BranchSchema";
+import { branchHeadProps, branchBodyProps, feedbackHeadProps, feedbackBodyProps } from "./branchUtils";
 import { getUserName } from "./branchApi";
 
 function createBaseColumns(
@@ -162,3 +161,115 @@ export const excelViewCols = [
   ["Updated By", "updatedBy"],
   ["Updated On", "updatedAt"],
 ] as const;
+
+// Feedback-specific column creation
+function createFeedbackBaseColumns(
+  onViewQr?: (questionnaire: FeedbackQuestionnaire) => void
+): MRT_ColumnDef<FeedbackQuestionnaire>[] {
+  return [
+    {
+      accessorKey: "questionnaireCode",
+      header: "Code",
+      size: 100,
+      enableSorting: true,
+    },
+    {
+      accessorKey: "questionnaireName",
+      header: "Questionnaire Name",
+      size: 200,
+      enableSorting: true,
+    },
+    {
+      accessorKey: "description",
+      header: "Description",
+      size: 180,
+      enableSorting: false,
+    },
+    {
+      accessorKey: "displayMode",
+      header: "Display Mode",
+      size: 130,
+      enableSorting: true,
+    },
+    {
+      id: "languages",
+      header: "Languages",
+      size: 120,
+      accessorFn: (row: FeedbackQuestionnaire) => row.languages?.join(", "),
+    },
+    {
+      accessorKey: "startDate",
+      header: "Start Date",
+      size: 120,
+      enableSorting: true,
+    },
+    {
+      accessorKey: "endDate",
+      header: "End Date",
+      size: 120,
+      enableSorting: true,
+    },
+    {
+      accessorKey: "status",
+      header: "Status",
+      size: 110,
+      Cell: ({ row }: { row: MRT_Row<FeedbackQuestionnaire> }) => (
+        <span
+          className={`status-pill ${row.original.status ? "active" : "inactive"}`}
+          style={{
+            backgroundColor: row.original.status ? "#16a34a" : "#dc2626",
+            color: "#fff",
+          }}>
+          {row.original.status ? "Active" : "Inactive"}
+        </span>
+      ),
+    },
+    {
+      id: "qrCode",
+      header: "QR Code",
+      size: 120,
+      enableSorting: false,
+      Cell: ({ row }: { row: MRT_Row<FeedbackQuestionnaire> }) => (
+        <button
+          type="button"
+          onClick={() => onViewQr?.(row.original)}
+          style={{
+            textTransform: "none",
+            fontWeight: 600,
+            minWidth: 0,
+            padding: 0,
+            color: "var(--primary-accent)",
+            background: "none",
+            border: "none",
+            cursor: "pointer",
+            textDecoration: "underline",
+          }}>
+          {row.original.qrCode ? "View QR" : "N/A"}
+        </button>
+      ),
+    },
+    {
+      accessorKey: "createdAt",
+      header: "Created At",
+      size: 180,
+      enableSorting: true,
+    },
+    {
+      accessorKey: "updatedAt",
+      header: "Updated At",
+      size: 180,
+      enableSorting: true,
+    },
+  ];
+}
+
+export function createFeedbackQuestionnaireColumns(
+  onViewQr?: (questionnaire: FeedbackQuestionnaire) => void
+): MRT_ColumnDef<FeedbackQuestionnaire>[] {
+  return createFeedbackBaseColumns(onViewQr).map((column) => ({
+    ...column,
+    enableSorting: column.enableSorting ?? false,
+    muiTableHeadCellProps: feedbackHeadProps,
+    muiTableBodyCellProps: feedbackBodyProps,
+  }));
+}

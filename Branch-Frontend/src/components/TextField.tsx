@@ -11,11 +11,14 @@ interface TextFieldProps {
     error?: boolean;
     helperText?: string;
     size?: "small" | "medium";
+    multiline?: boolean;
+    rows?: number;
+    fullWidth?: boolean;
 }
 
-export default function TextField({ label, name, value, type, onChange, onBlur, error = false, helperText, size = "small" }: TextFieldProps) {
+export default function TextField({ label, name, value, type, onChange, onBlur, error = false, helperText, size = "small", multiline = false, rows = 3, fullWidth = true }: TextFieldProps) {
     return (
-        <MuiTextField fullWidth margin="dense"
+        <MuiTextField margin="dense"
             label={label}
             name={name}
             type={type}
@@ -24,6 +27,9 @@ export default function TextField({ label, name, value, type, onChange, onBlur, 
             onBlur={onBlur}
             error={error}
             helperText={helperText}
-            size={size} />
+            size={size}
+            multiline={multiline}
+            minRows={rows}
+            fullWidth={fullWidth} />
     );
 }

@@ -1,5 +1,10 @@
 import axios, { isAxiosError } from "axios";
-import type { Branch } from "../types/BranchSchema";
+import type {
+  FeedbackQuestionnaire, FeedbackQuestionnaireSnapshotDto, FeedbackQuestion, FeedbackSubQuestion, FeedbackSubSubQuestion,
+  Counts, BranchNotification, PageResult, BranchAnalytics, UserOption, CreationGranularity, CreationTrendsResponse, DropdownOptions
+} from "../types/BranchSchema";
+import { mandatoryHeaders } from "../types/BranchSchema";
+import { ALLOWED_QUESTION_TYPES, ALLOWED_DISPLAY_MODES } from "./branchUtils";
 
 axios.defaults.baseURL = "https://api-gateway-dhyr.onrender.com";
 axios.defaults.paramsSerializer = { indexes: null };
@@ -17,55 +22,80 @@ export interface BranchSearchRequest {
   createdDateTo?: string;
 }
 
-export interface DropdownOption { id: number; name: string; }
+export interface FeedbackQuery { page?: number; size?: number; sort?: string; }
 
-export interface DropdownOptions {
-  organizations: DropdownOption[];
-  branchTypes: string[];
-  regions: DropdownOption[];
-  countries: DropdownOption[];
-  states: DropdownOption[];
-  cities: DropdownOption[];
-  contactPersons: DropdownOption[];
-  workingHours: DropdownOption[];
+export interface FeedbackQuestionnaireSearchRequest {
+  search?: string;
+  status?: boolean;
+  displayMode?: string;
+  startDateFrom?: string;
+  startDateTo?: string;
+  endDateFrom?: string;
+  endDateTo?: string;
 }
 
-export const EMPTY_OPTIONS: DropdownOptions = {
-  organizations: [], branchTypes: [], regions: [], countries: [],
-  states: [], cities: [], contactPersons: [], workingHours: [],
-};
-
-export interface Counts { total: number; active: number; inactive: number; }
-
-export interface BranchNotification {
-  id: number;
-  operation: string;
-  branchId: number | null;
-  branchCode: string | null;
-  branchName: string | null;
-  message: string;
-  seen: boolean;
-  createdAt: string;
+// Feedback Request DTOs (used for API requests - kept locally as they differ from response types)
+export interface FeedbackQuestionnaireRequest {
+  id?: number;
+  questionnaireName: string;
+  questionnaireCode: string;
+  description?: string | null;
+  languages: string[];
+  displayMode: string;
+  startDate?: string | null;
+  endDate?: string | null;
+  status: boolean;
 }
 
-export const mandatoryHeaders = new Set([
-  "Branch Code", "Branch Name", "Organization", "Branch Type",
-  "Region", "Country", "State", "City", "Address Line 1", "Status",
-]);
-
-export interface PageResult<T> { content: T[]; totalElements: number; totalPages: number; number: number; }
-
-export interface BranchAnalytics extends Counts {
-  branchesByRegion: { name: string; active: number; inactive: number }[];
-  branchesByType: { name: string; count: number }[];
-  branchesByOrganization: { name: string; count: number }[];
-  creationTrends: { date: string; count: number }[];
+export interface FeedbackQuestionRequest {
+  id?: number;
+  questionnaireId: number;
+  questionText: Record<string, string>;
+  description?: Record<string, string> | null;
+  questionType: string;
+  options?: Record<string, string[]> | null;
+  placeholder?: Record<string, string> | null;
+  defaultValue?: Record<string, string> | null;
+  validationConfig?: string | null;
+  visibilityCondition?: string | null;
+  isRequired: boolean;
+  displayOrder: number;
+  sectionName?: string | null;
+  sectionOrder: number;
+  isActive: boolean;
 }
 
-export interface UserOption { id: number; username: string; }
-export type CreationGranularity = "yearly" | "monthly" | "weekly" | "daily";
-export interface CreationTrendPoint { period: string; count: number; records: Branch[]; }
-export interface CreationTrendsResponse { granularity: string; trends: CreationTrendPoint[]; }
+export interface FeedbackSubQuestionRequest {
+  id?: number;
+  questionId: number;
+  questionText: Record<string, string>;
+  description?: Record<string, string> | null;
+  questionType: string;
+  options?: Record<string, string[]> | null;
+  placeholder?: Record<string, string> | null;
+  defaultValue?: Record<string, string> | null;
+  validationConfig?: string | null;
+  visibilityCondition?: string | null;
+  isRequired: boolean;
+  displayOrder: number;
+  isActive: boolean;
+}
+
+export interface FeedbackSubSubQuestionRequest {
+  id?: number;
+  subQuestionId: number;
+  questionText: Record<string, string>;
+  description?: Record<string, string> | null;
+  questionType: string;
+  options?: Record<string, string[]> | null;
+  placeholder?: Record<string, string> | null;
+  defaultValue?: Record<string, string> | null;
+  validationConfig?: string | null;
+  visibilityCondition?: string | null;
+  isRequired: boolean;
+  displayOrder: number;
+  isActive: boolean;
+}
 
 const unwrap = async <T>(req: Promise<{ data: T }>): Promise<T> => (await req).data;
 
@@ -74,6 +104,13 @@ export async function getDropdownOptions(): Promise<DropdownOptions> {
     ["dropdown/organizations", "dropdown/locations", "dropdown/addresses", "dropdown/contacts"].map((url) => unwrap(axios.get(url)))
   );
   return Object.assign({}, ...parts) as DropdownOptions;
+}
+
+export async function getFeedbackDropdownOptions(): Promise<{ displayModes: string[]; questionTypes: string[] }> {
+  return {
+    displayModes: [...ALLOWED_DISPLAY_MODES],
+    questionTypes: [...ALLOWED_QUESTION_TYPES]
+  };
 }
 
 export const saveBranches = (branches: object[], validateOnly = false) =>
@@ -123,6 +160,60 @@ export function getCreationTrends(granularity: CreationGranularity, filters: Bra
   const params = Object.fromEntries(Object.entries({ granularity, ...filters }).filter(([, v]) => v !== undefined && v !== ""));
   return unwrap(axios.get<CreationTrendsResponse>("branch/creation-trends", { params, signal }));
 }
+
+// Feedback API functions
+export const saveQuestionnaire = (dto: FeedbackQuestionnaireRequest) =>
+  axios.post("feedback/questionnaires", dto);
+
+export const getQuestionnaires = (id?: number) =>
+  axios.get<PageResult<FeedbackQuestionnaire>>("feedback/questionnaires", { params: id ? { id } : undefined });
+
+export const deleteQuestionnaire = (id: number) =>
+  unwrap(axios.delete(`feedback/questionnaires/${id}`));
+
+export const saveQuestion = (dto: FeedbackQuestionRequest) =>
+  axios.post("feedback/questions", dto);
+
+export const getQuestions = (questionnaireId: number, id?: number) =>
+  axios.get<FeedbackQuestion[]>("feedback/questions", { params: { questionnaireId, id } });
+
+export const deleteQuestion = (id: number) =>
+  unwrap(axios.delete(`feedback/questions/${id}`));
+
+export const saveSubQuestion = (dto: FeedbackSubQuestionRequest) =>
+  axios.post("feedback/sub-questions", dto);
+
+export const getSubQuestions = (questionId: number, id?: number) =>
+  axios.get<FeedbackSubQuestion[]>("feedback/sub-questions", { params: { questionId, id } });
+
+export const deleteSubQuestion = (id: number) =>
+  unwrap(axios.delete(`feedback/sub-questions/${id}`));
+
+export const saveSubSubQuestion = (dto: FeedbackSubSubQuestionRequest) =>
+  axios.post("feedback/sub-sub-questions", dto);
+
+export const getSubSubQuestions = (subQuestionId: number, id?: number) =>
+  axios.get<FeedbackSubSubQuestion[]>("feedback/sub-sub-questions", { params: { subQuestionId, id } });
+
+export const deleteSubSubQuestion = (id: number) =>
+  unwrap(axios.delete(`feedback/sub-sub-questions/${id}`));
+
+// Public API functions (no auth required)
+export const getQuestionnaireByQrCode = (qrCode: string, signal?: AbortSignal) =>
+  axios.get<FeedbackQuestionnaireSnapshotDto>("public/feedback/questionnaire", { params: { qrCode }, signal });
+
+interface FeedbackResponseRequest {
+  questionnaireId: number;
+  qrCodeId: number;
+  respondentName: string;
+  mobileNumber: string;
+  email: string | null;
+  language: string;
+  responses: Record<string, unknown>;
+}
+
+export const submitResponse = (dto: FeedbackResponseRequest) =>
+  axios.post("public/feedback/responses", dto);
 
 export interface Session { token: string; username: string; role: "ADMIN" | "USER"; }
 const SESSION_KEYS = ["token", "username", "role"] as const;

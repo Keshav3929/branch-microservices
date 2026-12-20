@@ -1,6 +1,7 @@
 import dayjs, { type Dayjs } from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
-import type { DropdownOptions, BranchSearchRequest } from "./branchApi";
+import { DropdownOptions } from "../types/BranchSchema";
+import type { BranchSearchRequest } from "./branchApi";
 import { DrilldownPayload } from "../types/chartTypes";
 dayjs.extend(customParseFormat);
 

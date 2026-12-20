@@ -2,11 +2,13 @@ import { configureStore } from "@reduxjs/toolkit";
 import { TypedUseSelectorHook, useDispatch, useSelector } from "react-redux";
 import branchReducer from "./branchSlice";
 import cacheReducer from "./cacheSlice";
+import feedbackReducer from "./feedbackSlice";
 
 export const store = configureStore({
     reducer: {
         branch: branchReducer,
         cache: cacheReducer,
+        feedback: feedbackReducer,
     }
 });
 

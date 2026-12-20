@@ -1,12 +1,12 @@
 import dayjs from "dayjs";
 import { DATE_FMT } from "./filterUtils";
 import { utils, writeFile, type WorkBook } from "xlsx-js-style";
-import type { DropdownOptions, DropdownOption, UserOption, BranchSearchRequest } from "./branchApi";
-import { getUserName, mandatoryHeaders } from "./branchApi";
+import { getUserName } from "./branchApi";
 import type { Branch } from "../types/BranchSchema";
-import { excelViewCols } from "./branchTableColumns";
+import { excelViewCols as excelCols } from "./TableColumns";
+import { DropdownOption, DropdownOptions, UserOption, mandatoryHeaders } from "../types/BranchSchema";
+import type { BranchSearchRequest } from "./branchApi";
 
-export type { DropdownOption, DropdownOptions } from "./branchApi";
 export type Tile = "total" | "active" | "inactive";
 export type Scope = "all" | "date";
 export type ModeState = {
@@ -38,6 +38,7 @@ export interface BranchFilters {
   regionId: (string | number)[];
   countryId: (string | number)[];
   status: string[];
+  [key: string]: unknown;
 }
 
 export interface FilterChip {
@@ -135,6 +136,26 @@ export const branchBodyProps = {
   sx: {
     textAlign: "center", whiteSpace: "normal", wordBreak: "break-word"
   }
+};
+
+// Feedback-specific table styling (reuses branch patterns with slight differences)
+export const feedbackHeadProps = {
+  sx: {
+    backgroundColor: "#17324d",
+    color: "#fff",
+    fontWeight: 700,
+    "& .MuiTableSortLabel-root, & .MuiTableSortLabel-root:hover, & .MuiTableSortLabel-root.Mui-active": { color: "#fff !important" },
+    "& .MuiTableSortLabel-icon, & .MuiTableSortLabel-icon path, & .MuiTableSortLabel-root .MuiSvgIcon-root": { color: "#fff !important", fill: "#fff", opacity: 1 },
+    "& .MuiIconButton-root, & .MuiSvgIcon-root": { color: "#fff" },
+    "& .MuiInputBase-root, & .MuiInputLabel-root": { color: "#fff" },
+    "& .MuiInputBase-input::placeholder": { color: "#fff", opacity: 0.8 },
+    "& .MuiInput-underline:before": { borderBottomColor: "rgba(255,255,255,0.7)" },
+    "& .MuiInput-underline:hover:not(.Mui-disabled):before, & .MuiInput-underline:after": { borderBottomColor: "#fff" }
+  }
+};
+
+export const feedbackBodyProps = {
+  sx: { fontSize: "14px" }
 };
 
 export function removeFilterChip(filters: BranchFilters, chip: FilterChip): BranchFilters {
@@ -258,8 +279,8 @@ export function downloadExcel(rows: Record<string, unknown>[], headers: string[]
 
 export function exportBranchExcel(branches: Branch[], options: DropdownOptions, users: UserOption[] = [], filename = "branches.xlsx", sheetName = "Branches") {
   const optionFields = getOptionFields(options);
-  const rows = branches.map((branch) => Object.fromEntries(excelViewCols.map(([label, key]) => [label, excelValue(key, branch[key as keyof Branch], optionFields, users)])));
-  downloadExcel(rows, excelViewCols.map(([label]) => label), filename, sheetName);
+  const rows = branches.map((branch) => Object.fromEntries(excelCols.map(([label, key]) => [label, excelValue(key, branch[key as keyof Branch], optionFields, users)])));
+  downloadExcel(rows, excelCols.map(([label]) => label), filename, sheetName);
 }
 
 export const createFilters = (status: string[] = ["Active"]): BranchFilters => ({
@@ -297,3 +318,118 @@ export const buildSearchRequest = (filterObj: BranchFilters): BranchSearchReques
   createdDateFrom: filterObj.createdDateFrom || undefined,
   createdDateTo: filterObj.createdDateTo || undefined
 });
+
+// Feedback-specific constants
+export const ALLOWED_QUESTION_TYPES = [
+  "TEXT_FIELD",
+  "TEXT_AREA",
+  "SINGLE_SELECT",
+  "MULTI_SELECT",
+  "EMOJI_RATING",
+  "STAR_RATING",
+  "YES_NO"
+] as const;
+
+export const ALLOWED_DISPLAY_MODES = [
+  "STEP_BY_STEP",
+  "ALL_QUESTIONS",
+  "SECTION_WISE"
+] as const;
+
+export const DEFAULT_LANGUAGES = ["en", "hi"] as const;
+
+export const QUESTION_TYPE_LABELS: Record<string, string> = {
+  TEXT_FIELD: "Text Field",
+  TEXT_AREA: "Text Area",
+  SINGLE_SELECT: "Single Select",
+  MULTI_SELECT: "Multi Select",
+  EMOJI_RATING: "Emoji Rating",
+  STAR_RATING: "Star Rating",
+  YES_NO: "Yes/No"
+};
+
+export const DISPLAY_MODE_LABELS: Record<string, string> = {
+  STEP_BY_STEP: "Step by Step",
+  ALL_QUESTIONS: "All Questions",
+  SECTION_WISE: "Section Wise"
+};
+
+// Feedback-specific toPayload (simpler than branch version - just filters empty values)
+export function toFeedbackPayload(obj: Record<string, unknown>): Record<string, unknown> {
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(obj)) {
+    if (value !== "" && value !== null && value !== undefined) {
+      result[key] = value;
+    }
+  }
+  return result;
+}
+
+// Excel-specific types and utilities (moved from ExcelHandlerUtils.ts and ExcelHandlerConstants.ts)
+export type ExcelRow = Record<string, unknown>;
+export type ImportRow = { row: number; data: ExcelRow; errors: string[] };
+export type ImportState = {
+  open: boolean;
+  fileName: string;
+  validRows: ImportRow[];
+  invalidRows: ImportRow[];
+  saving: boolean;
+};
+
+export const normalizeHeader = (value: string) =>
+  value.replace(/\*/g, "").replace(/[^a-z0-9]/gi, "").toLowerCase();
+
+export const errorField = (error: string) => error.split(":")[0].trim();
+
+export const EMPTY_IMPORT: ImportState = {
+  open: false,
+  fileName: "",
+  validRows: [],
+  invalidRows: [],
+  saving: false
+};
+
+export const excelHeaderSx = { bgcolor: "#17324d", color: "#fff", fontWeight: 700 };
+
+export function normalizeExcelRow(row: ExcelRow, optionFields: OptionFields) {
+  const data: ExcelRow = {};
+  const errors: string[] = [];
+  for (const [label, key] of [...excelCols] as [string, string][]) {
+    const raw = String(
+      (Object.fromEntries(Object.entries(row).map(([k, v]) => [normalizeHeader(k), v])) as Record<string, string>)[normalizeHeader(key)] ??
+      (Object.fromEntries(Object.entries(row).map(([k, v]) => [normalizeHeader(k), v])) as Record<string, string>)[normalizeHeader(label)] ?? ""
+    ).trim();
+    const options = optionFields[key];
+    if (!raw) {
+      data[key] = null;
+      continue;
+    }
+    if (options) {
+      const match = options.find(option =>
+        option.name.trim().toLowerCase() === raw.toLowerCase() ||
+        String(option.id) === raw
+      );
+      data[key] = match?.id ?? null;
+      if (!match) errors.push(`${key}: Invalid ${label}: "${raw}". Use a valid option name.`);
+      continue;
+    }
+    if (key === "latitude" || key === "longitude") {
+      data[key] = Number.isFinite(Number(raw)) ? Number(raw) : null;
+      if (data[key] === null) errors.push(`${key}: ${label} must be a number`);
+      continue;
+    }
+    if (key === "status") {
+      const status = /^(active|true)$/i.test(raw) ? true : /^(inactive|false)$/i.test(raw) ? false : null;
+      data[key] = status;
+      if (status === null) errors.push(`${key}: Status must be Active or Inactive`);
+      continue;
+    }
+    if (key === "departmentIds" || key === "serviceIds") {
+      const ids = raw.split(",").map(s => s.trim()).filter(Boolean).map(Number).filter(Boolean);
+      data[key] = ids.length ? JSON.stringify(ids) : null;
+      continue;
+    }
+    data[key] = raw;
+  }
+  return { data, errors };
+}

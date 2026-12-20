@@ -25,6 +25,7 @@
     "dayjs": "^1.11.23",
     "material-react-table": "^3.2.1",
     "qrcode": "^1.5.4",
+    "qrcode.react": "^4.2.0",
     "react": "^19.2.8",
     "react-apexcharts": "^2.2.0",
     "react-dom": "^19.2.8",

@@ -9,9 +9,9 @@ import {
 import type { MRT_ColumnDef } from "material-react-table";
 import DataTable, { type ServerSideProps } from "./Table";
 import BranchHistoryDialog from "../app/pages/branch-history";
-import { createDrilldownColumns } from "../app/branchTableColumns";
+import { createDrilldownColumns } from "../app/TableColumns";
 import { exportBranchExcel } from "../app/branchUtils";
-import type { DropdownOptions, UserOption } from "../app/branchApi";
+import { DropdownOptions, UserOption } from "../types/BranchSchema";
 import type { Branch } from "../types/BranchSchema";
 
 export type BranchDrilldownDialogProps = {

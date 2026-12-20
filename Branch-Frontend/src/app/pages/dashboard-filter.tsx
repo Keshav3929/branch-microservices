@@ -8,7 +8,7 @@ import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import MultiSelectAutoComplete from "../../components/MultiSelectAutoComplete";
 import type { BranchFilters } from "../branchUtils";
-import type { DropdownOptions } from "../branchApi";
+import { DropdownOptions } from "../../types/BranchSchema";
 import {
   DATE_FMT, today, pickerErrors, popperSx, DateKey, toIds, optId, buildSelectOptions,
   getQuickRangeDates, dateKeyDown, DASHBOARD_QUICK_RANGES, createDateState, makeUpdateDate

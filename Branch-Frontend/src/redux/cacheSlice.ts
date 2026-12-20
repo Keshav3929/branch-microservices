@@ -1,5 +1,5 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
-import type { DropdownOptions, BranchAnalytics, UserOption } from "../app/branchApi";
+import type { DropdownOptions, BranchAnalytics, UserOption } from "../types/BranchSchema";
 import { getDropdownOptions, getUsers } from "../app/branchApi";
 
 interface CacheEntry<T> {

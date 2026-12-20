@@ -1,15 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import {
-  Typography, Box, IconButton, Tooltip, Button, SpeedDial, SpeedDialAction,
-  Stack, Menu, MenuItem
-} from "@mui/material";
+import { Typography, Box, IconButton, Tooltip, Button, SpeedDial, SpeedDialAction, Stack, Menu, MenuItem } from "@mui/material";
 import {
   List as ListIcon, UploadFile as UploadFileIcon, Download as DownloadIcon,
   Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon,
   Visibility as VisibilityIcon, Domain as DomainIcon, Refresh as RefreshIcon
 } from "@mui/icons-material";
 import type { MRT_ColumnDef, MRT_PaginationState, MRT_SortingState } from "material-react-table";
-import SearchForm from "./branch-filter";
+import SearchForm, { FilterChip } from "./branch-filter";
 import BranchHistoryDialog from "./branch-history";
 import AddForm from "./add-form";
 import UpdateForm from "./update-form";
@@ -19,21 +16,20 @@ import { showSuccess, showError } from "../../components/SweetAlert";
 import { useAppDispatch, useAppSelector } from "../../redux/store";
 import { fetchBranches, setBranchLocally, removeBranchLocally } from "../../redux/branchSlice";
 import { fetchDropdownOptions, fetchUsers, invalidateAnalytics, selectDropdownOptions, selectUsers } from "../../redux/cacheSlice";
-import { deleteBranch, EMPTY_OPTIONS, getSession, getCounts, getErrorMessage, type Counts } from "../branchApi";
+import { deleteBranch, getSession, getCounts, getErrorMessage } from "../branchApi";
+import { Counts, EMPTY_OPTIONS } from "../../types/BranchSchema";
+import { downloadTemplate, processExcelFile, saveValidExcelRows, downloadInvalidRows } from "../../components/ExcelHandler";
 import {
   removeFilterChip, same, sameActual, getOptionFields, createFilters, exportBranchExcel,
-  createMode, createInitialModes, PAGE_SIZE, EMPTY_COUNTS,
-  type BranchFilters, type FilterChip, type Tile, type Scope, type ModeState
+  createMode, createInitialModes, PAGE_SIZE, EMPTY_COUNTS, type BranchFilters,
+  type Tile, type Scope, type ModeState, EMPTY_IMPORT, type ImportState
 } from "../branchUtils";
 import type { Branch } from "../../types/BranchSchema";
-import { createActivityBoardColumns } from "../branchTableColumns";
+import { createActivityBoardColumns } from "../TableColumns";
 import PageHeader from "../../components/PageHeader";
 import StatTiles from "../../components/StatTiles";
 import ConfirmationDialog from "../../components/ConfirmationDialog";
-import {
-  BranchExcelDialogs, EMPTY_IMPORT, type ImportState, processExcelFile,
-  saveValidExcelRows, downloadTemplate, downloadInvalidRows,
-} from "../../components/ExcelHandler";
+import { BranchExcelDialogs } from "../../components/ExcelHandler";
 
 export default function BranchManagement() {
   const dispatch = useAppDispatch();
@@ -225,7 +221,7 @@ export default function BranchManagement() {
 
   const removeChip = (chip: FilterChip) => {
     const next = {
-      ...removeFilterChip(applied, chip),
+      ...removeFilterChip(applied, { key: chip.key as keyof BranchFilters, value: chip.value, label: chip.label }),
       createdDateFrom: filters.createdDateFrom, createdDateTo: filters.createdDateTo
     };
     if (chip.key === "search") resetSearch();
@@ -271,14 +267,14 @@ export default function BranchManagement() {
 
   const saveValidExcelRowsHandler = async () => {
     if (!importState.validRows.length) return;
-    setImportState(s => ({ ...s, saving: true }));
+    setImportState((s: ImportState) => ({ ...s, saving: true }));
     try {
       const saved = await saveValidExcelRows(importState.validRows);
       handleSaveSuccess(saved);
       setImportState(EMPTY_IMPORT);
       showSuccess("Import complete", `${saved.length} branch record(s) saved successfully.`);
     } catch (err) {
-      setImportState(s => ({ ...s, saving: false }));
+      setImportState((s: ImportState) => ({ ...s, saving: false }));
       showError("Import failed", getErrorMessage(err, "The server could not save the valid records."));
     }
   };
@@ -460,7 +456,7 @@ export default function BranchManagement() {
         onSendFiles={() => void sendSelectedFiles()}
         importState={importState}
         optionFields={optionFields}
-        onCloseImport={() => setImportState(s => ({ ...s, open: false }))}
+        onCloseImport={() => setImportState((s: ImportState) => ({ ...s, open: false }))}
         onDownloadErrors={() => downloadInvalidRows(importState.invalidRows, optionFields)}
         onSaveImport={() => void saveValidExcelRowsHandler()}
       />

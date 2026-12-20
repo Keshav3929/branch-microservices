@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle } from "@mui/material";
 import type { MRT_ColumnDef } from "material-react-table";
 import DataTable, { StatusPill } from "../../components/Table";
 import { showError } from "../../components/SweetAlert";
 import type { Branch } from "../../types/BranchSchema";
 import { NA, nameOf, parseIdList } from "../branchUtils";
-import { excelViewCols } from "../branchTableColumns";
-import { getBranchHistory, getUserName, type DropdownOptions, type UserOption } from "../branchApi";
+import { excelViewCols } from "../TableColumns";
+import { DropdownOptions, UserOption } from "../../types/BranchSchema";
+import { getBranchHistory, getUserName } from "../branchApi";
 
 export type BranchHistory = Partial<Branch> & {
     historyId: number;
@@ -46,11 +47,17 @@ const formatValue = (key: string, row: object, options: HistoryOptions, users: U
 export default function BranchHistoryDialog({ branch, onClose, optionsData, users }: Props) {
     const [history, setHistory] = useState<BranchHistory[]>([]);
     const [loading, setLoading] = useState(false);
+    const branchRef = useRef(branch);
+
+    useEffect(() => {
+      branchRef.current = branch;
+    }, [branch]);
 
     useEffect(() => {
         let isCancelled = false;
         const loadHistory = async () => {
-            if (!branch) {
+            const currentBranch = branchRef.current;
+            if (!currentBranch) {
                 setHistory([]);
                 setLoading(false);
                 return;
@@ -58,17 +65,17 @@ export default function BranchHistoryDialog({ branch, onClose, optionsData, user
             setHistory([]);
             setLoading(true);
             try {
-                const data = (await getBranchHistory(branch.id)) as BranchHistory[];
+                const data = (await getBranchHistory(currentBranch.id)) as BranchHistory[];
                 if (isCancelled) return;
-                const records = data?.length ? data : [{ historyId: 0, branchId: branch.id, action: "CREATE" } as BranchHistory];
+                const records = data?.length ? data : [{ historyId: 0, branchId: currentBranch.id, action: "CREATE" } as BranchHistory];
                 setHistory(records.map(record => ({
-                    ...branch,
+                    ...currentBranch,
                     ...record,
                     historyId: record.historyId,
                     branchId: record.branchId,
                     action: record.action || "CREATE",
-                    updatedBy: record.updatedBy ?? record.createdBy ?? branch.updatedBy ?? branch.createdBy ?? null,
-                    updatedAt: record.updatedAt ?? record.createdAt ?? branch.updatedAt ?? branch.createdAt ?? null
+                    updatedBy: record.updatedBy ?? record.createdBy ?? currentBranch.updatedBy ?? currentBranch.createdBy ?? null,
+                    updatedAt: record.updatedAt ?? record.createdAt ?? currentBranch.updatedAt ?? currentBranch.createdAt ?? null
                 })));
             } catch {
                 if (!isCancelled) void showError("Error!", "Failed to load branch history.");

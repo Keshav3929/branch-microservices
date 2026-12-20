@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Alert, Avatar, IconButton, Tooltip, Typography } from "@mui/material";
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import DomainIcon from "@mui/icons-material/Domain";
+import FeedbackIcon from "@mui/icons-material/Feedback";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import BranchManagement from "./app/pages/branch-activity-board";
@@ -11,7 +12,9 @@ import AuthPage from "./app/pages/auth-page";
 import { getSession } from "./app/branchApi";
 
 const BranchDashboard = lazy(() => import("./app/pages/branch-dashboard"));
-type Page = "dashboard" | "branch";
+const FeedbackManagement = lazy(() => import("./app/pages/feedback-management"));
+const PublicFeedbackForm = lazy(() => import("./app/pages/public-feedback-form"));
+type Page = "dashboard" | "branch" | "feedback";
 
 class Guard extends Component<{ children: ReactNode }, { error: string }> {
     state = { error: "" };
@@ -31,12 +34,22 @@ export default function App() {
     const [authenticated, setAuthenticated] = useState(() => !!getSession());
     const [page, setPage] = useState<Page>("branch");
     const [sidebarOpen, setSidebarOpen] = useState(() => localStorage.getItem("branch_sidebar_open") !== "false");
+    const [publicQrCode, setPublicQrCode] = useState<string | null>(null);
 
     useEffect(() => {
         const sync = () => { setAuthenticated(!!getSession()); setPage("branch"); };
         window.addEventListener("branch-auth-changed", sync);
         return () => window.removeEventListener("branch-auth-changed", sync);
     }, []);
+
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        const qrCode = params.get("qrCode");
+        if (qrCode) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setPublicQrCode(qrCode);
+        }
+    }, [setPublicQrCode]);
 
     const toggleSidebar = useCallback(() => {
         setSidebarOpen(prev => {
@@ -53,6 +66,14 @@ export default function App() {
         return () => window.removeEventListener("toggle-branch-sidebar", handleExternalToggle);
     }, [toggleSidebar]);
 
+    if (publicQrCode) {
+        return (
+            <div className="branch-container">
+                <PublicFeedbackForm qrCode={publicQrCode} />
+            </div>
+        );
+    }
+
     if (!authenticated) return <AuthPage />;
 
     const session = getSession();
@@ -60,7 +81,8 @@ export default function App() {
 
     const navItems = [
         { id: "dashboard" as const, label: "Dashboard", icon: <DashboardIcon sx={{ fontSize: 20 }} /> },
-        { id: "branch" as const, label: "Branch", icon: <DomainIcon sx={{ fontSize: 20 }} /> }
+        { id: "branch" as const, label: "Branch", icon: <DomainIcon sx={{ fontSize: 20 }} /> },
+        { id: "feedback" as const, label: "Feedback", icon: <FeedbackIcon sx={{ fontSize: 20 }} /> }
     ];
 
     return (
@@ -121,6 +143,15 @@ export default function App() {
                         <Suspense fallback={null}>
                             <div className="branch-content-wrap">
                                 <BranchDashboard />
+                            </div>
+                        </Suspense>
+                    </Guard>
+                )}
+                {page === "feedback" && (
+                    <Guard>
+                        <Suspense fallback={null}>
+                            <div className="branch-content-wrap">
+                                <FeedbackManagement />
                             </div>
                         </Suspense>
                     </Guard>

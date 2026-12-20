@@ -16,7 +16,7 @@ import {
     markNotificationSeen, markAllNotificationsSeen,
     getSession, signOut
 } from "../app/branchApi";
-import type { BranchNotification } from "../app/branchApi";
+import { BranchNotification } from "../types/BranchSchema";
 
 export default function BranchHeader() {
     const session = getSession();

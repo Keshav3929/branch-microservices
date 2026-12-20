@@ -6,9 +6,7 @@ import {
   ToggleButtonGroup, IconButton, Tooltip, Chip,
   FormControl, InputLabel, Select, MenuItem
 } from "@mui/material";
-import {
-  Refresh as RefreshIcon, Assessment as AssessmentIcon,
-} from "@mui/icons-material";
+import { Refresh as RefreshIcon, Assessment as AssessmentIcon } from "@mui/icons-material";
 import type { MRT_PaginationState, MRT_SortingState } from "material-react-table";
 import BranchHeader from "../../components/Header";
 import ColumnChart from "../../components/ColumnChart";
@@ -19,21 +17,14 @@ import DashboardStatTiles from "../../components/DashboardStatTiles";
 import BranchDrilldownDialog from "../../components/BranchDrilldownDialog";
 import { useAppDispatch, useAppSelector } from "../../redux/store";
 import { fetchDropdownOptions, fetchUsers, selectFreshDropdownOptions, selectFreshUsers } from "../../redux/cacheSlice";
-import {
-  buildSearchRequest, getFilterChips, exportBranchExcel, createFilters,
-  removeFilterChip, type BranchFilters, type FilterChip
-} from "../branchUtils";
-import {
-  EMPTY_OPTIONS, searchBranches, getAnalytics, getCreationTrends, getCounts,
-  type BranchAnalytics, type CreationTrendsResponse
-} from "../branchApi";
+import { buildSearchRequest, getFilterChips, exportBranchExcel, createFilters, removeFilterChip, type BranchFilters, type FilterChip } from "../branchUtils";
+import { EMPTY_OPTIONS, BranchAnalytics, CreationTrendsResponse } from "../../types/BranchSchema";
+import { searchBranches, getAnalytics, getCreationTrends, getCounts } from "../branchApi";
 import { formatDate, resolveDrilldownFilters } from "../filterUtils";
 import { TrendLevel } from "./dashboard-filter";
 import DashboardFilterBar from "./dashboard-filter";
 import type { Branch } from "../../types/BranchSchema";
-import type {
-  ChartEngine, TableBreakdownRow, DrilldownPayload
-} from "../../types/chartTypes";
+import type { ChartEngine, TableBreakdownRow, DrilldownPayload } from "../../types/chartTypes";
 import PageHeader from "../../components/PageHeader";
 import AppliedFilters from "../../components/AppliedFilters";
 import LoadingState from "../../components/LoadingState";

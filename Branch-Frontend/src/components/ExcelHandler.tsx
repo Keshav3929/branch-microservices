@@ -4,31 +4,22 @@ import {
   DialogContentText, DialogTitle, Divider, Stack, Typography
 } from "@mui/material";
 import { Download as DownloadIcon, UploadFile as UploadFileIcon } from "@mui/icons-material";
-import { read, utils, writeFile } from "xlsx-js-style";
-import type { Branch } from "../types/BranchSchema";
+import { excelViewCols as excelCols } from "../app/TableColumns";
+import { ExcelRow, normalizeHeader, parseIdList, formatBranchWorkbook, downloadExcel } from "../app/branchUtils";
+import { read, writeFile, utils } from "xlsx-js-style";
+import { Branch } from "../types/BranchSchema";
 import { validateExcelFile, saveBranches, getBranchTemplate } from "../app/branchApi";
 import {
-  parseIdList, excelValue, formatBranchWorkbook, downloadExcel,
-  type OptionFields
+  excelValue,
+  type OptionFields,
+  errorField,
+  EMPTY_IMPORT,
+  excelHeaderSx,
+  type ImportRow,
+  type ImportState
 } from "../app/branchUtils";
-import { excelCols, EMPTY_IMPORT, excelHeaderSx } from "./ExcelHandlerConstants";
 
 export { EMPTY_IMPORT };
-
-export type ExcelRow = Record<string, unknown>;
-export type ImportRow = { row: number; data: ExcelRow; errors: string[] };
-export type ImportState = {
-  open: boolean;
-  fileName: string;
-  validRows: ImportRow[];
-  invalidRows: ImportRow[];
-  saving: boolean;
-};
-
-const normalizeHeader = (value: string) =>
-  value.replace(/\*/g, "").replace(/[^a-z0-9]/gi, "").toLowerCase();
-
-const errorField = (error: string) => error.split(":")[0].trim();
 
 type ExcelPreviewTableProps = {
   rows: ImportRow[];

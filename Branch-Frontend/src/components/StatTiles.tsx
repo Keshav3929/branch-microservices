@@ -1,6 +1,6 @@
 import { Box, Paper } from "@mui/material";
 import type { ReactNode } from "react";
-import type { Counts } from "../app/branchApi";
+import type { Counts } from "../types/BranchSchema";
 
 export interface StatTileConfig {
   id: "total" | "active" | "inactive";
