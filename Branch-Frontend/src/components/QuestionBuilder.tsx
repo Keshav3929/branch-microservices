@@ -492,8 +492,11 @@ export default function QuestionBuilder({ open, onClose, questionnaire }: Questi
         current = currentMain = q;
         currentLabel = `Question ${i + 1}`;
         const savedQ = await saveQuestion({
-          ...toPayload(q, i), questionnaireId: questionnaire.id, visibilityCondition: q.visibilityCondition,
-          sectionName: q.sectionName, sectionOrder: q.sectionOrder
+          ...toPayload(q, i),
+          questionnaireId: questionnaire.id,
+          visibilityCondition: q.visibilityCondition,
+          sectionName: q.sectionName,
+          sectionOrder: q.sectionOrder
         });
         q.id = savedQ.data.id;
 
@@ -501,7 +504,9 @@ export default function QuestionBuilder({ open, onClose, questionnaire }: Questi
           current = sq;
           currentLabel = `Question ${i + 1}, sub-question ${j + 1}`;
           const savedSq = await saveSubQuestion({
-            ...toPayload(sq, j), questionId: q.id, visibilityCondition: toVisibilityCondition(sq, q)
+            ...toPayload(sq, j),
+            questionId: q.id,
+            visibilityCondition: toVisibilityCondition(sq, q)
           });
           sq.id = savedSq.data.id;
 
@@ -509,7 +514,9 @@ export default function QuestionBuilder({ open, onClose, questionnaire }: Questi
             current = ssq;
             currentLabel = `Question ${i + 1}, sub-question ${j + 1}, sub-sub-question ${k + 1}`;
             const savedSsq = await saveSubSubQuestion({
-              ...toPayload(ssq, k), subQuestionId: sq.id, visibilityCondition: toVisibilityCondition(ssq, sq)
+              ...toPayload(ssq, k),
+              subQuestionId: sq.id,
+              visibilityCondition: toVisibilityCondition(ssq, sq)
             });
             ssq.id = savedSsq.data.id;
           }

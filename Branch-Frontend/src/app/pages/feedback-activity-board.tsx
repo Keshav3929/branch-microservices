@@ -51,7 +51,6 @@ export default function FeedbackActivityBoard() {
   const [error, setError] = useState("");
   const [reloadCount, setReloadCount] = useState(0);
   const [pagination, setPagination] = useState<MRT_PaginationState>({ pageIndex: 0, pageSize: PAGE_SIZE });
-  // Search and filters are only shown for now, they do not change the table
   const [filters, setFilters] = useState(emptyFilters);
   const [showMoreFilters, setShowMoreFilters] = useState(false);
   const [searchResetKey, setSearchResetKey] = useState(0);

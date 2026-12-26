@@ -18,7 +18,7 @@ import { fetchBranches, setBranchLocally, removeBranchLocally } from "../../redu
 import { fetchDropdownOptions, fetchUsers, invalidateAnalytics, selectDropdownOptions, selectUsers } from "../../redux/cacheSlice";
 import { deleteBranch, getSession, getCounts, getErrorMessage } from "../branchApi";
 import { Counts, EMPTY_OPTIONS } from "../../types/BranchSchema";
-import { downloadTemplate, processExcelFile, saveValidExcelRows, downloadInvalidRows } from "../../components/ExcelHandler";
+import { downloadTemplate, processExcelFile, saveValidExcelRows, downloadInvalidRows } from "../excelUtils";
 import {
   removeFilterChip, same, sameActual, getOptionFields, createFilters, exportBranchExcel,
   createMode, createInitialModes, PAGE_SIZE, EMPTY_COUNTS, type BranchFilters,
@@ -37,7 +37,8 @@ export default function BranchManagement() {
   const { branches, totalElements, loading, error } = useAppSelector((state) => state.branch);
   const excelInputRef = useRef<HTMLInputElement>(null);
   const optionsData = useAppSelector(selectDropdownOptions).data ?? EMPTY_OPTIONS;
-  const users = useAppSelector(selectUsers).data ?? [];
+  const usersData = useAppSelector(selectUsers).data;
+  const users = useMemo(() => usersData ?? [], [usersData]);
   const optionFields = useMemo(() => getOptionFields(optionsData), [optionsData]);
   const [counts, setCounts] = useState<Record<Scope, Counts>>({ all: EMPTY_COUNTS, date: EMPTY_COUNTS });
   const [branchesVersion, setBranchesVersion] = useState(0);

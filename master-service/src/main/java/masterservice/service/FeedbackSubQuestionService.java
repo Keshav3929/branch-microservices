@@ -1,7 +1,9 @@
 package masterservice.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import commonservice.FeedbackMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.SneakyThrows;
 import masterservice.dto.FeedbackSubQuestionRequestDto;
 import masterservice.dto.FeedbackSubQuestionResponseDto;
 import masterservice.entity.FeedbackQuestion;
@@ -26,7 +28,7 @@ public class FeedbackSubQuestionService {
     private final FeedbackQuestionRules questionRules;
 
     @Transactional
-    public FeedbackSubQuestionResponseDto save(FeedbackSubQuestionRequestDto dto) {
+    public FeedbackSubQuestionResponseDto save(FeedbackSubQuestionRequestDto dto) throws JsonProcessingException {
 
         FeedbackSubQuestion subQuestion = dto.getId() == null
                 ? new FeedbackSubQuestion()
@@ -36,15 +38,13 @@ public class FeedbackSubQuestionService {
         FeedbackQuestion question = questionRepository.findById(dto.getQuestionId())
                 .orElseThrow(() -> new FeedbackException(FeedbackException.Type.QUESTION_NOT_FOUND));
 
-        if (subQuestion.getId() != null && !subQuestion.getQuestion().getId().equals(dto.getQuestionId())) {
+        if (subQuestion.getId() != null && !subQuestion.getQuestion().getId().equals(dto.getQuestionId()))
             throw new FeedbackException(FeedbackException.Type.PARENT_CHANGE_NOT_ALLOWED);
-        }
+
         questionRules.validate(dto.getQuestionType(), dto.getQuestionText(), dto.getOptions(),
                 dto.getVisibilityCondition(), dto.getQuestionId());
 
-        BeanUtils.copyProperties(dto, subQuestion,
-                "id", "questionId", "question", "questionText", "description",
-                "options", "placeholder", "defaultValue", "isRequired", "isActive");
+        BeanUtils.copyProperties(dto, subQuestion,"id", "questionId", "question", "questionText", "description", "options", "placeholder", "defaultValue", "isRequired", "isActive");
 
         subQuestion.setQuestion(question);
         subQuestion.setRequired(dto.getIsRequired());
@@ -60,6 +60,7 @@ public class FeedbackSubQuestionService {
         return toResponse(subQuestionRepository.save(subQuestion));
     }
 
+    @SneakyThrows
     @Transactional(readOnly = true)
     public List<FeedbackSubQuestionResponseDto> get(Long id, Long questionId) {
 
@@ -84,18 +85,15 @@ public class FeedbackSubQuestionService {
         return "Sub-question deactivated successfully";
     }
 
-    private FeedbackSubQuestionResponseDto toResponse(FeedbackSubQuestion question) {
+    private FeedbackSubQuestionResponseDto toResponse(FeedbackSubQuestion question) throws JsonProcessingException {
 
         FeedbackSubQuestionResponseDto response = new FeedbackSubQuestionResponseDto();
 
-        BeanUtils.copyProperties(question, response,
-                "question", "questionText", "description", "options",
-                "placeholder", "defaultValue", "required", "active", "subSubQuestions");
+        BeanUtils.copyProperties(question, response,"question", "questionText", "description", "options", "placeholder", "defaultValue", "required", "active", "subSubQuestions");
 
         response.setQuestionId(question.getQuestion().getId());
         response.setIsRequired(question.isRequired());
         response.setIsActive(question.isActive());
-
         response.setQuestionText(mapper.deserialize(question.getQuestionText(), FeedbackMapper.STRING_MAP));
         response.setDescription(mapper.deserialize(question.getDescription(), FeedbackMapper.STRING_MAP));
         response.setOptions(mapper.deserialize(question.getOptions(), FeedbackMapper.OPTIONS_MAP));

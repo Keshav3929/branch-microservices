@@ -1,10 +1,9 @@
 import { useRef } from "react";
-import { Alert, Box, Typography, Button, IconButton, Tooltip } from "@mui/material";
+import { Alert, Box, Typography, Button, IconButton, Tooltip, Dialog, DialogTitle, DialogContent, DialogActions } from "@mui/material";
 import { Close as CloseIcon, ContentCopy as CopyIcon, Download as DownloadIcon } from "@mui/icons-material";
-import { Dialog, DialogTitle, DialogContent, DialogActions } from "@mui/material";
 import { QRCodeSVG as QRCode } from "qrcode.react";
-import type { FeedbackQuestionnaire } from "../../types/BranchSchema";
-import { showSuccess, showError } from "../../components/SweetAlert";
+import type { FeedbackQuestionnaire } from "../types/BranchSchema";
+import { showSuccess, showError } from "./SweetAlert";
 
 interface QRCodeDialogProps {
   questionnaire: FeedbackQuestionnaire | null;

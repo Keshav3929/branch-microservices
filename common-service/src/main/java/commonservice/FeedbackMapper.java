@@ -1,5 +1,6 @@
 package commonservice;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Component;
@@ -21,19 +22,12 @@ public class FeedbackMapper {
         this.objectMapper = objectMapper;
     }
 
-    public String serialize(Object value) {
-        try {
-            return value == null ? null : objectMapper.writeValueAsString(value);
-        } catch (Exception e) {
-            throw new IllegalStateException("Failed to serialize feedback data", e);
-        }
+    public String serialize(Object value) throws JsonProcessingException {
+        return value == null ? null : objectMapper.writeValueAsString(value);
     }
 
-    public <T> T deserialize(String json, TypeReference<T> type) {
-        try {
-            return json == null ? null : objectMapper.readValue(json, type);
-        } catch (Exception e) {
-            throw new IllegalStateException("Failed to deserialize feedback data", e);
-        }
+    public <T> T deserialize(String json, TypeReference<T> type)
+            throws JsonProcessingException {
+        return json == null ? null : objectMapper.readValue(json, type);
     }
 }

@@ -170,7 +170,7 @@ function createFeedbackBaseColumns(
     {
       accessorKey: "questionnaireCode",
       header: "Code",
-      size: 100,
+      size: 150,
       enableSorting: true,
     },
     {
