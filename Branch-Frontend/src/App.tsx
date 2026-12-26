@@ -1,10 +1,12 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Alert, Avatar, IconButton, Tooltip, Typography } from "@mui/material";
-import {
-  Dashboard as DashboardIcon, Domain as DomainIcon, Feedback as FeedbackIcon, RateReview as RateReviewIcon,
-  ChevronLeft as ChevronLeftIcon, ChevronRight as ChevronRightIcon,
-} from "@mui/icons-material";
+import DashboardIcon from "@mui/icons-material/Dashboard";
+import DomainIcon from "@mui/icons-material/Domain";
+import FeedbackIcon from "@mui/icons-material/Feedback";
+import RateReviewIcon from "@mui/icons-material/RateReview";
+import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import BranchManagement from "./app/pages/branch-activity-board";
 import "./App.css";
 import AuthPage from "./app/pages/auth-page";
@@ -82,7 +84,7 @@ export default function App() {
     const navItems = [
         { id: "dashboard" as const, label: "Dashboard", icon: <DashboardIcon sx={{ fontSize: 20 }} /> },
         { id: "branch" as const, label: "Branch", icon: <DomainIcon sx={{ fontSize: 20 }} /> },
-        { id: "feedback" as const, label: "Questionnaire", icon: <FeedbackIcon sx={{ fontSize: 20 }} /> },
+        { id: "feedback" as const, label: "Questionnaire & Feedback", icon: <FeedbackIcon sx={{ fontSize: 20 }} /> },
         { id: "feedback-board" as const, label: "Feedback", icon: <RateReviewIcon sx={{ fontSize: 20 }} /> }
     ];
 

@@ -17,7 +17,7 @@ import { createFeedbackQuestionnaireColumns } from "../TableColumns";
 import { ALLOWED_DISPLAY_MODES } from "../branchUtils";
 import PageHeader from "../../components/PageHeader";
 import ConfirmationDialog from "../../components/ConfirmationDialog";
-import QRCodeDialog from "../../components/qr-code-dialog";
+import QRCodeDialog from "./qr-code-dialog";
 import QuestionBuilder from "../../components/QuestionBuilder";
 import type { FeedbackQuestionnaire } from "../../types/BranchSchema";
 

@@ -1,9 +1,7 @@
 package masterservice.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import commonservice.FeedbackMapper;
 import lombok.RequiredArgsConstructor;
-import lombok.SneakyThrows;
 import masterservice.dto.FeedbackQuestionnaireSnapshotDto;
 import masterservice.dto.FeedbackResponseRequestDto;
 import masterservice.dto.FeedbackResponseResponseDto;
@@ -37,7 +35,7 @@ public class FeedbackResponseService {
     private final FeedbackMapper mapper;
 
     @Transactional
-    public FeedbackResponseResponseDto save(FeedbackResponseRequestDto dto) throws JsonProcessingException {
+    public FeedbackResponseResponseDto save(FeedbackResponseRequestDto dto) {
         FeedbackQuestionnaire questionnaire = questionnaireRepository.findById(dto.getQuestionnaireId())
                 .orElseThrow(() -> new FeedbackException(FeedbackException.Type.QUESTIONNAIRE_NOT_FOUND));
 
@@ -51,7 +49,8 @@ public class FeedbackResponseService {
         checkAvailable(questionnaire);
 
         FeedbackResponse response = new FeedbackResponse();
-        BeanUtils.copyProperties(dto, response,"id", "responses", "questionnaireSnapshot", "submissionStatus", "submittedAt", "createdAt");
+        BeanUtils.copyProperties(dto, response,
+                "id", "responses", "questionnaireSnapshot", "submissionStatus", "submittedAt", "createdAt");
 
         response.setResponses(mapper.serialize(dto.getResponses()));
         response.setQuestionnaireSnapshot(mapper.serialize(buildSnapshot(questionnaire)));
@@ -64,18 +63,17 @@ public class FeedbackResponseService {
     void checkAvailable(FeedbackQuestionnaire questionnaire) {
         LocalDate today = LocalDate.now();
 
-        if (!questionnaire.isStatus())
+        if (!questionnaire.isStatus()) {
             throw new FeedbackException(FeedbackException.Type.QUESTIONNAIRE_INACTIVE);
-
-        if (questionnaire.getStartDate() != null && today.isBefore(questionnaire.getStartDate()))
+        }
+        if (questionnaire.getStartDate() != null && today.isBefore(questionnaire.getStartDate())) {
             throw new FeedbackException(FeedbackException.Type.QUESTIONNAIRE_NOT_AVAILABLE);
-
-        if (questionnaire.getEndDate() != null && today.isAfter(questionnaire.getEndDate()))
+        }
+        if (questionnaire.getEndDate() != null && today.isAfter(questionnaire.getEndDate())) {
             throw new FeedbackException(FeedbackException.Type.QUESTIONNAIRE_EXPIRED);
-
+        }
     }
 
-    @SneakyThrows
     @Transactional(readOnly = true)
     public List<FeedbackResponseResponseDto> get(Long id, Long questionnaireId) {
         if (id != null) {
@@ -89,7 +87,7 @@ public class FeedbackResponseService {
                 .stream().map(this::toResponse).toList();
     }
 
-    private FeedbackResponseResponseDto toResponse(FeedbackResponse response) throws JsonProcessingException {
+    private FeedbackResponseResponseDto toResponse(FeedbackResponse response) {
         FeedbackResponseResponseDto dto = new FeedbackResponseResponseDto();
         BeanUtils.copyProperties(response, dto, "responses");
 
@@ -97,7 +95,6 @@ public class FeedbackResponseService {
         return dto;
     }
 
-    @SneakyThrows
     FeedbackQuestionnaireSnapshotDto buildSnapshot(FeedbackQuestionnaire questionnaire) {
         FeedbackQuestionnaireSnapshotDto snapshot = new FeedbackQuestionnaireSnapshotDto();
         BeanUtils.copyProperties(questionnaire, snapshot, "languages", "questions");
@@ -109,11 +106,14 @@ public class FeedbackResponseService {
     }
 
     private FeedbackQuestionnaireSnapshotDto.QuestionSnapshot toQuestionSnapshot(
-            FeedbackQuestion question) throws JsonProcessingException {
+            FeedbackQuestion question) {
 
-        FeedbackQuestionnaireSnapshotDto.QuestionSnapshot snapshot = new FeedbackQuestionnaireSnapshotDto.QuestionSnapshot();
+        FeedbackQuestionnaireSnapshotDto.QuestionSnapshot snapshot =
+                new FeedbackQuestionnaireSnapshotDto.QuestionSnapshot();
 
-        BeanUtils.copyProperties(question, snapshot,"questionnaire", "questionText", "description", "options", "placeholder", "defaultValue", "subQuestions", "required");
+        BeanUtils.copyProperties(question, snapshot,
+                "questionnaire", "questionText", "description", "options",
+                "placeholder", "defaultValue", "subQuestions", "required");
 
         snapshot.setQuestionText(mapper.deserialize(question.getQuestionText(), FeedbackMapper.STRING_MAP));
         snapshot.setDescription(mapper.deserialize(question.getDescription(), FeedbackMapper.STRING_MAP));
@@ -130,13 +130,15 @@ public class FeedbackResponseService {
         return snapshot;
     }
 
-    @SneakyThrows
     private FeedbackQuestionnaireSnapshotDto.SubQuestionSnapshot toSubQuestionSnapshot(
             FeedbackSubQuestion question) {
 
-        FeedbackQuestionnaireSnapshotDto.SubQuestionSnapshot snapshot = new FeedbackQuestionnaireSnapshotDto.SubQuestionSnapshot();
+        FeedbackQuestionnaireSnapshotDto.SubQuestionSnapshot snapshot =
+                new FeedbackQuestionnaireSnapshotDto.SubQuestionSnapshot();
 
-        BeanUtils.copyProperties(question, snapshot,"question", "questionText", "description", "options", "placeholder", "defaultValue", "subSubQuestions", "required");
+        BeanUtils.copyProperties(question, snapshot,
+                "question", "questionText", "description", "options",
+                "placeholder", "defaultValue", "subSubQuestions", "required");
 
         snapshot.setQuestionText(mapper.deserialize(question.getQuestionText(), FeedbackMapper.STRING_MAP));
         snapshot.setDescription(mapper.deserialize(question.getDescription(), FeedbackMapper.STRING_MAP));
@@ -153,11 +155,14 @@ public class FeedbackResponseService {
     }
 
     private FeedbackQuestionnaireSnapshotDto.SubSubQuestionSnapshot toSubSubQuestionSnapshot(
-            FeedbackSubSubQuestion question) throws JsonProcessingException {
+            FeedbackSubSubQuestion question) {
 
-        FeedbackQuestionnaireSnapshotDto.SubSubQuestionSnapshot snapshot = new FeedbackQuestionnaireSnapshotDto.SubSubQuestionSnapshot();
+        FeedbackQuestionnaireSnapshotDto.SubSubQuestionSnapshot snapshot =
+                new FeedbackQuestionnaireSnapshotDto.SubSubQuestionSnapshot();
 
-        BeanUtils.copyProperties(question, snapshot,"subQuestion", "questionText", "description", "options", "placeholder", "defaultValue", "required");
+        BeanUtils.copyProperties(question, snapshot,
+                "subQuestion", "questionText", "description", "options",
+                "placeholder", "defaultValue", "required");
 
         snapshot.setQuestionText(mapper.deserialize(question.getQuestionText(), FeedbackMapper.STRING_MAP));
         snapshot.setDescription(mapper.deserialize(question.getDescription(), FeedbackMapper.STRING_MAP));

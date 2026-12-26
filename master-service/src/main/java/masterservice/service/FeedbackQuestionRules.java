@@ -1,6 +1,5 @@
 package masterservice.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import commonservice.FeedbackMapper;
 import lombok.RequiredArgsConstructor;
 import masterservice.exception.FeedbackException;
@@ -30,9 +29,7 @@ public class FeedbackQuestionRules {
     public record RulesResponse(List<QuestionType> questionTypes, List<Level> levels, List<Operator> operators) {
     }
 
-    private static final Map<String, List<String>> NO_OPTIONS = Map.of(
-            "en", List.of(),
-            "hi", List.of());
+    private static final Map<String, List<String>> NO_OPTIONS = Map.of("en", List.of(), "hi", List.of());
 
     private static final Map<String, List<String>> YES_NO_OPTIONS = Map.of(
             "en", List.of("Yes", "No"),
@@ -74,54 +71,56 @@ public class FeedbackQuestionRules {
 
     /** parentId is null for main questions. */
     public void validate(String type, Map<String, String> questionText, Map<String, List<String>> options,
-                         String visibilityCondition, Long parentId) throws JsonProcessingException {
+                         String visibilityCondition, Long parentId) {
 
         QuestionType questionType = findType(type);
 
-        if (isBlank(questionText.get("en")))
+        if (isBlank(questionText.get("en"))) {
             throw new FeedbackException(FeedbackException.Type.QUESTION_TEXT_REQUIRED);
-
-        if (questionType.optionsEditable() && !hasEnglishOptions(options))
+        }
+        if (questionType.optionsEditable() && !hasEnglishOptions(options)) {
             throw new FeedbackException(FeedbackException.Type.OPTIONS_REQUIRED);
-
-        if (!isBlank(visibilityCondition))
+        }
+        if (!isBlank(visibilityCondition)) {
             validateCondition(visibilityCondition, parentId);
+        }
     }
 
     /** Text questions have no options, and Yes/No and star ratings always use the default options. */
     public Map<String, List<String>> getOptionsToSave(String type, Map<String, List<String>> options) {
         QuestionType questionType = findType(type);
 
-        if (!questionType.hasOptions())
+        if (!questionType.hasOptions()) {
             return null;
-
+        }
         return questionType.optionsEditable() ? options : questionType.defaultOptions();
     }
 
     /** These columns are JSON in the database, so an empty text must be saved as null. */
-    public String cleanJson(String json) throws JsonProcessingException {
-        if (isBlank(json))
+    public String cleanJson(String json) {
+        if (isBlank(json)) {
             return null;
-
+        }
         readJson(json);
         return json;
     }
 
     private QuestionType findType(String type) {
         return QUESTION_TYPES.stream()
-                .filter(questionType -> questionType.value().equals(type)).findFirst()
+                .filter(questionType -> questionType.value().equals(type))
+                .findFirst()
                 .orElseThrow(() -> new FeedbackException(FeedbackException.Type.INVALID_QUESTION_TYPE));
     }
 
     private boolean hasEnglishOptions(Map<String, List<String>> options) {
-        if (options == null || options.get("en") == null || options.get("en").isEmpty())
+        if (options == null || options.get("en") == null || options.get("en").isEmpty()) {
             return false;
-
+        }
         return options.get("en").stream().noneMatch(this::isBlank);
     }
 
     /** Example: {"questionId": 1, "operator": "equals", "value": "Yes"} */
-    private void validateCondition(String visibilityCondition, Long parentId) throws JsonProcessingException {
+    private void validateCondition(String visibilityCondition, Long parentId) {
         Map<String, Object> condition = readJson(visibilityCondition);
 
         Object questionId = condition.get("questionId");
@@ -131,20 +130,25 @@ public class FeedbackQuestionRules {
         boolean validOperator = OPERATORS.stream().anyMatch(item -> item.value().equals(operator));
         boolean validValue = value != null && !isBlank(value.toString());
 
-        if (questionId == null || !validOperator || !validValue)
+        if (questionId == null || !validOperator || !validValue) {
             throw new FeedbackException(FeedbackException.Type.INVALID_VISIBILITY_CONDITION);
-
+        }
         // A sub-question can only depend on the answer of its own parent
-        if (parentId != null && !parentId.toString().equals(questionId.toString()))
+        if (parentId != null && !parentId.toString().equals(questionId.toString())) {
             throw new FeedbackException(FeedbackException.Type.INVALID_VISIBILITY_CONDITION);
+        }
     }
 
-    private Map<String, Object> readJson(String json) throws JsonProcessingException {
-        Map<String, Object> result = feedbackMapper.deserialize(json, FeedbackMapper.OBJECT_MAP);
-
-        if (result == null)
+    private Map<String, Object> readJson(String json) {
+        Map<String, Object> result;
+        try {
+            result = feedbackMapper.deserialize(json, FeedbackMapper.OBJECT_MAP);
+        } catch (IllegalStateException e) {
             throw new FeedbackException(FeedbackException.Type.INVALID_JSON);
-
+        }
+        if (result == null) {
+            throw new FeedbackException(FeedbackException.Type.INVALID_JSON);
+        }
         return result;
     }
 

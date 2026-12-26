@@ -29,8 +29,9 @@ public class FeedbackQrCodeService {
 
     @Transactional
     public FeedbackQrCodeResponseDto save(FeedbackQrCodeRequestDto dto) {
-        if (!questionnaireRepository.existsById(dto.getQuestionnaireId()))
+        if (!questionnaireRepository.existsById(dto.getQuestionnaireId())) {
             throw new FeedbackException(FeedbackException.Type.QUESTIONNAIRE_NOT_FOUND);
+        }
 
         FeedbackQrCode qrCode = dto.getId() == null
                 ? new FeedbackQrCode()
@@ -48,11 +49,13 @@ public class FeedbackQrCodeService {
 
     @Transactional
     public void createQrCodeForQuestionnaire(Long questionnaireId, String questionnaireCode) {
-        if (!questionnaireRepository.existsById(questionnaireId))
+        if (!questionnaireRepository.existsById(questionnaireId)) {
             throw new FeedbackException(FeedbackException.Type.QUESTIONNAIRE_NOT_FOUND);
+        }
 
-        if (qrCodeRepository.findByQuestionnaireId(questionnaireId).stream().findFirst().isPresent())
+        if (qrCodeRepository.findByQuestionnaireId(questionnaireId).stream().findFirst().isPresent()) {
             throw new FeedbackException(FeedbackException.Type.INVALID_REQUEST);
+        }
 
         FeedbackQrCode qrCode = new FeedbackQrCode();
         qrCode.setQrName("QR-" + questionnaireCode);

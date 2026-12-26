@@ -1,6 +1,5 @@
 package masterservice.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import lombok.RequiredArgsConstructor;
 import masterservice.dto.FeedbackQrCodeResponseDto;
 import masterservice.dto.FeedbackQuestionnaireSnapshotDto;
@@ -28,8 +27,9 @@ public class FeedbackPublicService {
         FeedbackQrCode qr = qrCodeRepository.findByQrCode(qrCode)
                 .orElseThrow(() -> new FeedbackException(FeedbackException.Type.QR_CODE_NOT_FOUND));
 
-        if (!qr.isStatus())
+        if (!qr.isStatus()) {
             throw new FeedbackException(FeedbackException.Type.INVALID_REQUEST);
+        }
 
         FeedbackQrCodeResponseDto qrCodeResponse = new FeedbackQrCodeResponseDto();
         BeanUtils.copyProperties(qr, qrCodeResponse);
@@ -48,7 +48,7 @@ public class FeedbackPublicService {
         return responseService.buildSnapshot(questionnaire);
     }
 
-    public FeedbackResponseResponseDto submitResponse(FeedbackResponseRequestDto dto) throws JsonProcessingException {
+    public FeedbackResponseResponseDto submitResponse(FeedbackResponseRequestDto dto) {
         return responseService.save(dto);
     }
 }

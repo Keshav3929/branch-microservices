@@ -1,6 +1,5 @@
 package masterservice.controller;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import masterservice.dto.FeedbackQuestionnaireRequestDto;
@@ -26,7 +25,7 @@ public class FeedbackQuestionnaireController {
 
     @PostMapping
     public FeedbackQuestionnaireResponseDto save(
-            @Valid @RequestBody FeedbackQuestionnaireRequestDto dto) throws JsonProcessingException {
+            @Valid @RequestBody FeedbackQuestionnaireRequestDto dto) {
         return questionnaireService.save(dto);
     }
 

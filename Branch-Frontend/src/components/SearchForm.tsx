@@ -170,45 +170,35 @@ export default function SearchForm<T extends Record<string, unknown>>({
   const isDateChip = (chip: FilterChip) =>
     config.dateFields?.some((df) => df === chip.key) ?? false;
 
-  const chips: FilterChip[] = [
-    ...(config.chipFields?.flatMap((cf) => {
+  const chips = [
+    ...(config.chipFields?.map((cf) => {
       const values = (appliedFilters[cf.key] as (string | number)[]) ?? [];
-      const options = cf.getOptions(optionsData);
-
       return values.map((val) => {
+        const options = cf.getOptions(optionsData);
         const match = options.find((item) =>
           typeof item === "string"
             ? item.toLowerCase() === String(val).toLowerCase()
-            : String(item.id) === String(val)
+            : String((item as { id: number | string }).id) === String(val)
         );
-
         const display = match
           ? typeof match === "string"
             ? match
             : match.name
           : String(val);
-
-        return {
-          key: String(cf.key),
-          value: val,
-          label: `${cf.label}: ${display}`,
-        };
+        return { key: String(cf.key), value: val, label: `${cf.label}: ${display}` };
       });
-    }) ?? []),
+    }).flat() ?? []),
+    ...(config.dateFields?.map((df) => {
+  const val = appliedFilters[df];
 
-    ...(config.dateFields?.flatMap((df) => {
-      const val = appliedFilters[df];
+  if (!val) return null;
 
-      if (val == null || val === "") return [];
-
-      const displayValue = String(val);
-
-      return [{
-        key: String(df),
-        value: displayValue,
-        label: `${df === "createdDateFrom" ? "Created From" : "Created To"}: ${displayValue}`,
-      }];
-    }) ?? []),
+  return {
+    key: String(df),
+    value: val,
+    label: `${df === "createdDateFrom" ? "Created From" : "Created To"}: ${val}`,
+  };
+}).filter(Boolean) ?? []),
   ];
 
   const handleMultiSelectChange = (
@@ -331,10 +321,10 @@ export default function SearchForm<T extends Record<string, unknown>>({
                       const text = val == null
                         ? ""
                         : Array.isArray(val)
-                          ? ""
-                          : typeof val === "object"
-                            ? (val as { name?: string }).name ?? ""
-                            : String(val);
+                        ? ""
+                        : typeof val === "object"
+                        ? (val as { name?: string }).name ?? ""
+                        : String(val);
                       setDraftSearch(text);
                     }}
                     onKeyDown={(e) => {

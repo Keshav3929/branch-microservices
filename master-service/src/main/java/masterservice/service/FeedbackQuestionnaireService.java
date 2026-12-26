@@ -1,10 +1,8 @@
 package masterservice.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import commonservice.FeedbackDisplayModes;
 import commonservice.FeedbackMapper;
 import lombok.RequiredArgsConstructor;
-import lombok.SneakyThrows;
 import masterservice.dto.FeedbackQuestionnaireRequestDto;
 import masterservice.dto.FeedbackQuestionnaireResponseDto;
 import masterservice.dto.FeedbackQrCodeResponseDto;
@@ -30,22 +28,23 @@ public class FeedbackQuestionnaireService {
     private final FeedbackQrCodeService qrCodeService;
 
     @Transactional
-    public FeedbackQuestionnaireResponseDto save(FeedbackQuestionnaireRequestDto dto) throws JsonProcessingException {
-
-        if (dto.getStartDate() != null && dto.getEndDate() != null && dto.getEndDate().isBefore(dto.getStartDate()))
+    public FeedbackQuestionnaireResponseDto save(FeedbackQuestionnaireRequestDto dto) {
+        if (dto.getStartDate() != null && dto.getEndDate() != null
+                && dto.getEndDate().isBefore(dto.getStartDate())) {
             throw new FeedbackException(FeedbackException.Type.INVALID_QUESTIONNAIRE_DATE_RANGE);
+        }
 
         boolean duplicateCode = dto.getId() == null
                 ? questionnaireRepository.existsByQuestionnaireCode(dto.getQuestionnaireCode())
                 : questionnaireRepository.existsByQuestionnaireCodeAndIdNot(
                 dto.getQuestionnaireCode(), dto.getId());
 
-        if (duplicateCode)
+        if (duplicateCode) {
             throw new FeedbackException(FeedbackException.Type.QUESTIONNAIRE_CODE_EXISTS);
-
-        if (!FeedbackDisplayModes.ALLOWED_MODES.contains(dto.getDisplayMode()))
+        }
+        if (!FeedbackDisplayModes.ALLOWED_MODES.contains(dto.getDisplayMode())) {
             throw new FeedbackException(FeedbackException.Type.DISPLAYMODE_NOT_APPLICABLE);
-
+        }
         FeedbackQuestionnaire questionnaire = dto.getId() == null
                 ? new FeedbackQuestionnaire()
                 : questionnaireRepository.findById(dto.getId())
@@ -56,13 +55,13 @@ public class FeedbackQuestionnaireService {
 
         FeedbackQuestionnaire saved = questionnaireRepository.save(questionnaire);
 
-        if (dto.getId() == null)
+        if (dto.getId() == null) {
             qrCodeService.createQrCodeForQuestionnaire(saved.getId(), saved.getQuestionnaireCode());
+        }
 
         return toResponse(saved);
     }
 
-    @SneakyThrows
     @Transactional(readOnly = true)
     public List<FeedbackQuestionnaireResponseDto> get(Long id) {
         if (id != null) {
@@ -72,6 +71,7 @@ public class FeedbackQuestionnaireService {
         return questionnaireRepository.findAll().stream().map(this::toResponse).toList();
     }
 
+    /** Soft delete: the questionnaire stays in the database as inactive. */
     @Transactional
     public String deleteById(Long id) {
         FeedbackQuestionnaire questionnaire = questionnaireRepository.findById(id)
@@ -82,7 +82,7 @@ public class FeedbackQuestionnaireService {
         return "Questionnaire deactivated successfully";
     }
 
-    private FeedbackQuestionnaireResponseDto toResponse(FeedbackQuestionnaire questionnaire) throws JsonProcessingException {
+    private FeedbackQuestionnaireResponseDto toResponse(FeedbackQuestionnaire questionnaire) {
         FeedbackQuestionnaireResponseDto response = new FeedbackQuestionnaireResponseDto();
 
         BeanUtils.copyProperties(questionnaire, response, "languages", "questions");
